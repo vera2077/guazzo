@@ -1,0 +1,12 @@
+GuazzoEngineCases v1 history-undo-redo
+000 {"op":"new","width":16,"height":12} size=16x12 layers=0:Background:pixel:1:0:normal active=0 hash=069af124b2f3cf012a5020a5fbb99a474031f732f11b3429aac3f1e6beb13aab history=[]
+001 {"op":"add_above","name":"A"} size=16x12 layers=0:Background:pixel:1:0:normal|0:A:pixel:1:0:normal active=1 hash=069af124b2f3cf012a5020a5fbb99a474031f732f11b3429aac3f1e6beb13aab history=["Add Layer"]
+002 {"op":"fill","x":1,"y":1,"width":4,"height":4,"rgba":[255,0,0,255]} size=16x12 layers=0:Background:pixel:1:0:normal|0:A:pixel:1:0:normal active=1 hash=ec7e00a09a3f528da98d1defa4a7a1ba80c96bf55c141fa064f7f0669746e978 history=["Add Layer","Fill"]
+003 {"op":"fill","x":2,"y":2,"width":3,"height":3,"rgba":[0,255,0,255]} size=16x12 layers=0:Background:pixel:1:0:normal|0:A:pixel:1:0:normal active=1 hash=5ddd2849fe724101de782487e977dfa2bc710683a54b237ac73b68faadb35549 history=["Add Layer","Fill","Fill"]
+004 {"op":"undo"} size=16x12 layers=0:Background:pixel:1:0:normal|0:A:pixel:1:0:normal active=1 hash=ec7e00a09a3f528da98d1defa4a7a1ba80c96bf55c141fa064f7f0669746e978 history=["Add Layer","Fill","Fill"]
+005 {"op":"redo"} size=16x12 layers=0:Background:pixel:1:0:normal|0:A:pixel:1:0:normal active=1 hash=5ddd2849fe724101de782487e977dfa2bc710683a54b237ac73b68faadb35549 history=["Add Layer","Fill","Fill"]
+006 {"op":"undo"} size=16x12 layers=0:Background:pixel:1:0:normal|0:A:pixel:1:0:normal active=1 hash=ec7e00a09a3f528da98d1defa4a7a1ba80c96bf55c141fa064f7f0669746e978 history=["Add Layer","Fill","Fill"]
+007 {"op":"fill","x":5,"y":5,"width":2,"height":2,"rgba":[0,0,255,255]} size=16x12 layers=0:Background:pixel:1:0:normal|0:A:pixel:1:0:normal active=1 hash=1cf5093cde547fcee0622363d293b0829af12866b3652b884c0c91660cfb027c history=["Add Layer","Fill","Fill"]
+008 {"op":"redo"} size=16x12 layers=0:Background:pixel:1:0:normal|0:A:pixel:1:0:normal active=1 hash=1cf5093cde547fcee0622363d293b0829af12866b3652b884c0c91660cfb027c history=["Add Layer","Fill","Fill"]
+009 {"op":"undo"} size=16x12 layers=0:Background:pixel:1:0:normal|0:A:pixel:1:0:normal active=1 hash=ec7e00a09a3f528da98d1defa4a7a1ba80c96bf55c141fa064f7f0669746e978 history=["Add Layer","Fill","Fill"]
+010 {"op":"undo"} size=16x12 layers=0:Background:pixel:1:0:normal|0:A:pixel:1:0:normal active=1 hash=069af124b2f3cf012a5020a5fbb99a474031f732f11b3429aac3f1e6beb13aab history=["Add Layer","Fill","Fill"]

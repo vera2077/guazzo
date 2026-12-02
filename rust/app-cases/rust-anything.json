@@ -1,0 +1,9 @@
+{
+  "schema": "rust-anything/app-cases@1",
+  "name": "guazzo",
+  "run": [
+    "node",
+    "scripts/engine-cli.mjs"
+  ],
+  "timeout_secs": 30
+}

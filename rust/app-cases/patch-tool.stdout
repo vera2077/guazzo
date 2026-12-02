@@ -1,0 +1,7 @@
+GuazzoEngineCases v1 patch-tool
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[120,120,120,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=b14843ef73ba07800c1f5578b17325b3653e6ccf346a520b320482a6c91c4a75 history=["Fill"]
+002 {"op":"fill","x":5,"y":4,"width":5,"height":4,"rgba":[30,90,210,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=b8689624fb8df7329ccddc2ea4a499837668e926e6fda5d853327ff05ca74d44 history=["Fill","Fill"]
+003 {"op":"select_rect","x":2,"y":2,"width":5,"height":4} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=b8689624fb8df7329ccddc2ea4a499837668e926e6fda5d853327ff05ca74d44 history=["Fill","Fill"]
+004 {"op":"patch","dx":3,"dy":2} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=e0177209858e188d45cfaa84632c66ca1e6d2e4e71093207418adafe1090aae3 history=["Fill","Fill","Patch"]
+005 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=b8689624fb8df7329ccddc2ea4a499837668e926e6fda5d853327ff05ca74d44 history=["Fill","Fill","Patch"]

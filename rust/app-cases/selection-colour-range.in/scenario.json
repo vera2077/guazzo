@@ -1,0 +1,38 @@
+{
+  "name": "selection-colour-range",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "colourrangeselection",
+      "colour": [
+        200,
+        30,
+        40
+      ],
+      "fuzziness": 40
+    },
+    {
+      "op": "erase_selection"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

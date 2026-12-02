@@ -8,6 +8,8 @@
  */
 import type { SelectionMask } from "./mask.ts";
 import type { TileGrid } from "./tile.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 
 export interface PatchRect {
   x: number;
@@ -30,6 +32,46 @@ function sliceHasAlpha(
   return false;
 }
 
+interface PatchWasmEngine {
+  set_selection_alpha(alpha: Uint8Array): void;
+  patch(dx: number, dy: number): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+interface PatchWasmModule {
+  Engine: { from_project_json(json: string): PatchWasmEngine };
+}
+function patchWithWasm(grid: TileGrid, mask: SelectionMask, dx: number, dy: number): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as PatchWasmModule | undefined;
+  if (!mod) return false;
+  let engine: PatchWasmEngine | null = null;
+  try {
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Patch");
+    layer.grid = grid;
+    const alpha = new Uint8Array(grid.width * grid.height);
+    for (let y = 0; y < grid.height; y++) {
+      for (let x = 0; x < grid.width; x++) {
+        alpha[y * grid.width + x] = mask.alphaAt(x, y);
+      }
+    }
+    engine = mod.Engine.from_project_json(JSON.stringify(serializeProject(doc, "patch")));
+    engine.set_selection_alpha(alpha);
+    if (!engine.patch(dx, dy)) return false;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("patch"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return false;
+    const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+    out.grid.readRect(0, 0, grid.width, grid.height, buf);
+    grid.writeRect(0, 0, grid.width, grid.height, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 /** Returns the damaged rect, or null when the drag cannot move anything (zero
  *  offset, no selection, or a source that is entirely outside the canvas). */
 export function patchFromOffset(
@@ -41,6 +83,7 @@ export function patchFromOffset(
   if (!mask || (dx === 0 && dy === 0)) return null;
   const r = mask.bbox();
   if (!r) return null;
+  if (patchWithWasm(grid, mask, dx, dy)) return r;
   const { x, y, w, h } = r;
   const dest = new Uint8ClampedArray(w * h * 4);
   grid.readRect(x, y, w, h, dest);

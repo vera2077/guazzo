@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test-engine.cjs && node conformance.mjs"
+  }
+}

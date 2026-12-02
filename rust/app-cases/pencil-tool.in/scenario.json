@@ -1,0 +1,40 @@
+{
+  "name": "pencil-tool",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        255,
+        255,
+        255,
+        255
+      ]
+    },
+    {
+      "op": "pencil",
+      "x": 6,
+      "y": 4,
+      "radius": 3,
+      "hardness": 1,
+      "alpha": 1,
+      "color": [
+        30,
+        90,
+        210
+      ],
+      "mode": "normal"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

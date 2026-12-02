@@ -1,0 +1,60 @@
+{
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "fill",
+      "x": 6,
+      "y": 4,
+      "width": 2,
+      "height": 2,
+      "rgba": [
+        30,
+        90,
+        210,
+        255
+      ]
+    },
+    {
+      "op": "spherizefilter",
+      "x": 1,
+      "y": 1,
+      "w": 10,
+      "h": 7,
+      "amount": 50,
+      "mode": "spherize"
+    },
+    {
+      "op": "spherizefilter",
+      "x": 1,
+      "y": 1,
+      "w": 10,
+      "h": 7,
+      "amount": 40,
+      "mode": "pinch"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

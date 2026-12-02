@@ -1,0 +1,176 @@
+{
+  "name": "text-spans",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Text: A/B"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        210,
+        30,
+        30,
+        255
+      ]
+    },
+    {
+      "op": "text_meta",
+      "index": 1,
+      "text": {
+        "lines": [
+          [
+            {
+              "text": "A",
+              "bold": true,
+              "italic": false,
+              "underline": false,
+              "strike": false,
+              "font": "Arial",
+              "size": 12,
+              "color": [
+                255,
+                255,
+                255
+              ]
+            },
+            {
+              "text": "😀",
+              "bold": false,
+              "italic": true,
+              "underline": false,
+              "strike": false,
+              "font": "Arial",
+              "size": 12,
+              "color": [
+                30,
+                200,
+                30
+              ]
+            },
+            {
+              "text": "B",
+              "bold": false,
+              "italic": false,
+              "underline": true,
+              "strike": false,
+              "font": "Arial",
+              "size": 12,
+              "color": [
+                30,
+                30,
+                220
+              ]
+            }
+          ]
+        ],
+        "x": 1,
+        "y": 1,
+        "w": 8,
+        "h": 4,
+        "size": 12,
+        "color": [
+          210,
+          30,
+          30
+        ]
+      }
+    },
+    {
+      "op": "text_meta",
+      "index": 1,
+      "text": {
+        "lines": [
+          [
+            {
+              "text": "A",
+              "bold": true,
+              "italic": false,
+              "underline": false,
+              "strike": false,
+              "font": "Arial",
+              "size": 12,
+              "color": [
+                255,
+                255,
+                255
+              ]
+            },
+            {
+              "text": "😀",
+              "bold": true,
+              "italic": true,
+              "underline": false,
+              "strike": false,
+              "font": "Arial",
+              "size": 12,
+              "color": [
+                30,
+                200,
+                30
+              ]
+            },
+            {
+              "text": "B",
+              "bold": false,
+              "italic": false,
+              "underline": true,
+              "strike": true,
+              "font": "Arial",
+              "size": 12,
+              "color": [
+                30,
+                30,
+                220
+              ]
+            }
+          ],
+          [
+            {
+              "text": "ok",
+              "bold": false,
+              "italic": false,
+              "underline": false,
+              "strike": false,
+              "font": "Arial",
+              "size": 12,
+              "color": [
+                255,
+                255,
+                255
+              ]
+            }
+          ]
+        ],
+        "x": 1,
+        "y": 1,
+        "w": 8,
+        "h": 4,
+        "size": 12,
+        "color": [
+          210,
+          30,
+          30
+        ]
+      }
+    },
+    {
+      "op": "save"
+    },
+    {
+      "op": "load"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

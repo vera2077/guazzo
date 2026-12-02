@@ -1,0 +1,30 @@
+{
+  "name": "fill-command",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill_plane",
+      "rect": {
+        "x": 2,
+        "y": 1,
+        "w": 8,
+        "h": 6
+      },
+      "color": {
+        "r": 220,
+        "g": 30,
+        "b": 40,
+        "a": 255
+      },
+      "opacity": 1,
+      "mode": "normal"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

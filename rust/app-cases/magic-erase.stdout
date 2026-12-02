@@ -1,0 +1,7 @@
+GuazzoEngineCases v1 magic-erase
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","index":1,"x":0,"y":0,"width":12,"height":9,"rgba":[210,30,30,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill"]
+003 {"op":"fill","index":1,"x":4,"y":3,"width":4,"height":3,"rgba":[30,90,210,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=4c3f7e220461ec07b332b49f17cefa9308a32942d128a973ffcbaaf5791d018a history=["Add Layer","Fill","Fill"]
+004 {"op":"erase_region","x":1,"y":1,"tolerance":0,"contiguous":true,"antialias":true} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=3820fb29db44455ae10c11d201cb95091682d2c017e412d55223bfb5b20fd768 history=["Add Layer","Fill","Fill","Magic Eraser"]
+005 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=4c3f7e220461ec07b332b49f17cefa9308a32942d128a973ffcbaaf5791d018a history=["Add Layer","Fill","Fill","Magic Eraser"]

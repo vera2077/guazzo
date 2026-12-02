@@ -8,6 +8,7 @@
  */
 
 import { TileGrid } from "./tile.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 import { compositePixel, overNormal, type BlendMode, LAYER_BLEND_MODES } from "./blend.ts";
 import { gridBBox } from "./transform.ts";
 import { MAX_GROUP_DEPTH } from "./docmeta.ts";
@@ -248,7 +249,38 @@ export function maskAt(
 }
 
 /** write mask coverage at a doc pixel; allocates the tile on demand */
+interface MaskSetWasmEngine { mask_set: (x: bigint, y: bigint, value: number, label: string) => boolean; project_json: (name: string) => string; free: () => void; }
+interface MaskSetWasmModule { Engine: { from_project_json: (json: string) => MaskSetWasmEngine }; }
+
+/** Route single-pixel mask painting through the preloaded Rust WASM module when available. */
+export function setMaskAtWithWasm(mask: TileGrid, x: number, y: number, value: number): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as MaskSetWasmModule | undefined;
+  if (!mod || typeof mod.Engine?.from_project_json !== "function") return false;
+  let engine: MaskSetWasmEngine | undefined;
+  try {
+    const doc = new Document(mask.width, mask.height);
+    const layer = doc.addLayer("Mask");
+    layer.mask = mask;
+    engine = mod.Engine.from_project_json(JSON.stringify(serializeProject(doc, "mask")));
+    if (!engine.mask_set(BigInt(Math.round(x)), BigInt(Math.round(y)), value, "Paint Mask")) return false;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("mask"))).doc.allLayers()[0];
+    const src = loaded?.mask?.tile(Math.floor(x / TILE), Math.floor(y / TILE), false);
+    if (!src) return false;
+    const dst = mask.tile(Math.floor(x / TILE), Math.floor(y / TILE), true);
+    if (!dst) return false;
+    const i = ((y - Math.floor(y / TILE) * TILE) * TILE + (x - Math.floor(x / TILE) * TILE)) * 4;
+    for (let c = 0; c < 4; c++) dst.data[i + c] = src.data[i + c]!;
+    dst.version++;
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 export function setMaskAt(mask: TileGrid, x: number, y: number, value: number): void {
+  if (setMaskAtWithWasm(mask, x, y, value)) return;
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   const t = mask.tile(tx, ty, true);
   if (!t) return;
@@ -270,6 +302,93 @@ export function setMaskAt(mask: TileGrid, x: number, y: number, value: number): 
  * `stampDab` it only touches tiles that already cover the dab, so a
  * masked layer keeps its sparse storage.
  */
+interface DabMaskWasmEngine {
+  mask_dab(x: number, y: number, radius: number, hardness: number, alpha: number, value: number, empty: number, label: string): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+interface DabMaskWasmModule { Engine: { from_project_json(json: string): DabMaskWasmEngine }; }
+function paintMaskDabWithWasm(mask: TileGrid, d: { x: number; y: number; radius: number; hardness: number; alpha: number; value: number }, empty: number): { x: number; y: number; w: number; h: number } | null {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as DabMaskWasmModule | undefined;
+  if (!mod || typeof mod.Engine?.from_project_json !== "function") return null;
+  let engine: DabMaskWasmEngine | undefined;
+  try {
+    const doc = new Document(mask.width, mask.height);
+    const temp = doc.addLayer("Mask");
+    temp.mask = mask;
+    engine = mod.Engine.from_project_json(JSON.stringify(serializeProject(doc, "mask")));
+    if (!engine.mask_dab(d.x, d.y, d.radius, d.hardness, d.alpha, d.value, empty, "Paint Mask")) return null;
+    const snap = new Map<string, Uint8Array>();
+    mask.forEachTile((tile, tx, ty) => { snap.set(tx + "," + ty, Uint8Array.from(tile.data)); });
+    const loaded = deserializeProject(JSON.parse(engine.project_json("mask"))).doc.allLayers()[0];
+    if (!loaded?.mask) return null;
+    let changed = false;
+    loaded.mask.forEachTile((tile, tx, ty) => {
+      const dst = mask.tile(tx, ty, true);
+      if (!dst) return;
+      const prev = snap.get(tx + "," + ty);
+      let diff = !prev || prev.length !== tile.data.length;
+      if (!diff && prev) for (let i = 0; i < tile.data.length; i++) if (prev[i] !== tile.data[i]) { diff = true; break; }
+      if (!diff) return;
+      dst.data.set(tile.data);
+      dst.version++;
+      changed = true;
+    });
+    if (!changed) return null;
+    const routed = paintMaskDabWithWasm(mask, d, empty);
+  if (routed) return routed;
+  const r = Math.max(0.5, d.radius);
+    const x0 = Math.max(0, Math.floor(d.x - r)), y0 = Math.max(0, Math.floor(d.y - r));
+    const x1 = Math.min(mask.width, Math.ceil(d.x + r)), y1 = Math.min(mask.height, Math.ceil(d.y + r));
+    return x1 <= x0 || y1 <= y0 ? null : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  } catch { return null; } finally { if (engine) engine.free(); }
+}
+
+interface FillMaskWasmEngine {
+  set_selection_alpha(alpha: Uint8Array): void;
+  mask_fill_from_selection(hideOutside: boolean, priorDefault: number, label: string): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+interface FillMaskWasmModule { Engine: { from_project_json(json: string): FillMaskWasmEngine }; }
+
+/** Route selection-to-mask fill through the preloaded Rust WASM engine when available (browser ADR-144). */
+function fillMaskFromSelectionWithWasm(
+  mask: TileGrid,
+  sel: SelectionMask,
+  hideOutside: boolean,
+  priorDefault: number,
+): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as FillMaskWasmModule | undefined;
+  if (!mod || typeof mod.Engine?.from_project_json !== "function") return false;
+  let engine: FillMaskWasmEngine | undefined;
+  try {
+    const doc = new Document(mask.width, mask.height);
+    const temp = doc.addLayer("Mask");
+    temp.mask = mask;
+    engine = mod.Engine.from_project_json(JSON.stringify(serializeProject(doc, "mask")));
+    const alpha = new Uint8Array(mask.width * mask.height);
+    for (let y = 0; y < mask.height; y++) {
+      for (let x = 0; x < mask.width; x++) alpha[y * mask.width + x] = sel.alphaAt(x, y);
+    }
+    engine.set_selection_alpha(alpha);
+    if (!engine.mask_fill_from_selection(hideOutside, priorDefault, "Fill Mask From Selection")) return false;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("mask"))).doc.allLayers()[0];
+    if (!loaded?.mask) return false;
+    loaded.mask.forEachTile((tile, tx, ty) => {
+      const dst = mask.tile(tx, ty, true);
+      if (!dst) return;
+      dst.data.set(tile.data);
+      dst.version++;
+    });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 /**
  * Write a selection into a layer mask.
  *
@@ -294,6 +413,7 @@ export function fillMaskFromSelection(
   hideOutside = true,
   priorDefault = 255,
 ): boolean {
+  if (hideOutside && priorDefault === 255 && fillMaskFromSelectionWithWasm(mask, sel, hideOutside, priorDefault)) return hideOutside;
   const box = sel.bbox();
   if (!box) return hideOutside;
   const bw = Math.min(mask.width, box.x + box.w) - Math.max(0, box.x);
@@ -357,6 +477,8 @@ export function paintMaskDab(
   d: { x: number; y: number; radius: number; hardness: number; alpha: number; value: number },
   empty = 255,
 ): { x: number; y: number; w: number; h: number } | null {
+  const routed = paintMaskDabWithWasm(mask, d, empty);
+  if (routed) return routed;
   const r = Math.max(0.5, d.radius);
   const x0 = Math.max(0, Math.floor(d.x - r));
   const y0 = Math.max(0, Math.floor(d.y - r));
@@ -429,8 +551,43 @@ export function paintMaskDab(
 }
 
 /** multiply a layer's pixels by its mask and drop the mask (Apply Mask) */
+interface MaskWasmEngine {
+  apply_layer_mask(label: string): void;
+  project_json(name: string): string;
+  free(): void;
+}
+interface MaskWasmModule { Engine: { from_project_json(json: string): MaskWasmEngine }; }
+
+function bakeLayerMaskWithWasm(layer: Layer, width: number, height: number): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as MaskWasmModule | undefined;
+  if (!mod || typeof mod.Engine?.from_project_json !== "function") return false;
+  let engine: MaskWasmEngine | undefined;
+  try {
+    const doc = new Document(width, height);
+    const temp = doc.addLayer("Mask");
+    temp.grid = layer.grid;
+    temp.mask = layer.mask;
+    temp.maskHide = layer.maskHide;
+    engine = mod.Engine.from_project_json(JSON.stringify(serializeProject(doc, "mask")));
+    engine.apply_layer_mask("Apply Layer Mask");
+    const loaded = deserializeProject(JSON.parse(engine.project_json("mask"))).doc.allLayers()[0];
+    if (!loaded) return false;
+    const buf = new Uint8ClampedArray(width * height * 4);
+    loaded.grid.readRect(0, 0, width, height, buf);
+    layer.grid.writeRect(0, 0, width, height, buf);
+    layer.mask = undefined;
+    layer.maskHide = false;
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 export function bakeLayerMask(layer: Layer, width: number, height: number): void {
   if (!layer.mask) return;
+  if (bakeLayerMaskWithWasm(layer, width, height)) return;
   const mask = layer.mask;
   layer.grid.forEachTileInRect(0, 0, width, height, (tile, cx, cy, cw, ch, bx, by) => {
     for (let yy = 0; yy < ch; yy++) {

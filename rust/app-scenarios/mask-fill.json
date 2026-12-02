@@ -1,0 +1,45 @@
+{
+  "name": "mask-fill",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        210,
+        30,
+        30,
+        255
+      ]
+    },
+    {
+      "op": "select_rect",
+      "x": 3,
+      "y": 2,
+      "width": 6,
+      "height": 5
+    },
+    {
+      "op": "mask_fill",
+      "index": 1
+    },
+    {
+      "op": "mask_apply",
+      "index": 1
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

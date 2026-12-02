@@ -1,0 +1,34 @@
+{
+  "name": "red-eye",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        60,
+        60,
+        255
+      ]
+    },
+    {
+      "op": "redeye",
+      "x": 6,
+      "y": 4,
+      "radius": 3,
+      "hardness": 1,
+      "darken": 0.8
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

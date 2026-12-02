@@ -13,6 +13,8 @@
 
 import { TILE, TileGrid } from "./tile.ts";
 import type { PixelMask } from "./mask.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 
 export interface GridSnapshot {
   w: number;
@@ -68,6 +70,39 @@ let moveScratch: Uint8ClampedArray | null = null;
  * first, then one rectangle: everything outside the union is transparent in both
  * the source and the result, so not writing it is the same as writing zeros.
  */
+interface MoveEngine {
+  move_pixels(dx: number, dy: number): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+function moveWithWasm(grid: TileGrid, dx: number, dy: number): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: { from_project_json(json: string): MoveEngine } }
+    | undefined;
+  if (!mod) return false;
+  let engine: MoveEngine | null = null;
+  try {
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Move");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "move"));
+    engine = mod.Engine.from_project_json(json);
+    engine.move_pixels(dx, dy);
+    const loaded = deserializeProject(JSON.parse(engine.project_json("move"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return false;
+    const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+    out.grid.readRect(0, 0, grid.width, grid.height, buf);
+    grid.writeRect(0, 0, grid.width, grid.height, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 export function applyLayerMove(
   grid: TileGrid,
   snap: GridSnapshot,
@@ -76,6 +111,7 @@ export function applyLayerMove(
   mask?: PixelMask | null,
   release = false,
 ): { x: number; y: number; w: number; h: number } | null {
+  if (mask == null && moveWithWasm(grid, dx, dy)) return null;
   const w = snap.w, h = snap.h, src = snap.data;
   const b = snap.bounds;
   grid.clearAllocated();

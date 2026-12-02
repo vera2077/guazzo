@@ -1,0 +1,5 @@
+GuazzoEngineCases v1 pattern-stamp
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[255,255,255,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Fill"]
+002 {"op":"patternstamp","x":6,"y":4,"radius":3,"hardness":1,"alpha":1,"color":[0,0,0],"mode":"normal","pattern":{"kind":"checker","size":4,"colorA":[200,30,40],"colorB":[30,90,210]},"patternScale":1} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=18b2a5af5805039bdaa8823a7700848706df96a49772e4cb5f26d32294e0a22c history=["Fill","Pattern Stamp"]
+003 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Fill","Pattern Stamp"]

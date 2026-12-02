@@ -1,0 +1,7 @@
+GuazzoEngineCases v1 paint-and-erase
+000 {"op":"new","width":16,"height":12} size=16x12 layers=0:Background:pixel:1:0:normal active=0 hash=069af124b2f3cf012a5020a5fbb99a474031f732f11b3429aac3f1e6beb13aab history=[]
+001 {"op":"dab","x":4,"y":4,"radius":3,"color":[240,30,30],"mode":"normal"} size=16x12 layers=0:Background:pixel:1:0:normal active=0 hash=c9c55d49f9e54b15bf1e70ac44ae6f7f4fbaad3bff5ee7b736d8731596bccc91 history=["Paint"]
+002 {"op":"dab","x":8,"y":6,"radius":2,"color":[30,30,240],"mode":"normal"} size=16x12 layers=0:Background:pixel:1:0:normal active=0 hash=1deefa4d1b6af250f8f56e08c6f81bf151d79677a002926be803a82db7e92d03 history=["Paint","Paint"]
+003 {"op":"dab","x":4,"y":4,"radius":1,"color":[0,0,0],"mode":"clear"} size=16x12 layers=0:Background:pixel:1:0:normal active=0 hash=47b7cf9e5bc72ed9b9ba54ded65a77ad54ca911d67d2e403f4654cd42b45e765 history=["Paint","Paint","Paint"]
+004 {"op":"undo"} size=16x12 layers=0:Background:pixel:1:0:normal active=0 hash=1deefa4d1b6af250f8f56e08c6f81bf151d79677a002926be803a82db7e92d03 history=["Paint","Paint","Paint"]
+005 {"op":"redo"} size=16x12 layers=0:Background:pixel:1:0:normal active=0 hash=47b7cf9e5bc72ed9b9ba54ded65a77ad54ca911d67d2e403f4654cd42b45e765 history=["Paint","Paint","Paint"]

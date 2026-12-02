@@ -1,0 +1,5 @@
+bin.name = "guazzo"
+args = ["scenario", "@scenario.json", "--backend", "ts"]
+status.code = 0
+fs.sandbox = true
+fs.base = "bucket-fill.in"

@@ -116,9 +116,14 @@ function colourOf(v: unknown): EffectColor | undefined {
   return { r, g, b };
 }
 
-function passNumber<K extends string>(out: Record<string, unknown>, src: Record<string, unknown>, key: K): void {
+function passRange(out: Record<string, unknown>, src: Record<string, unknown>, key: string, min: number, max: number): void {
   const n = numberOf(src[key]);
-  if (n !== undefined) out[key] = n;
+  if (n !== undefined) out[key] = Math.max(min, Math.min(max, n));
+}
+
+function passAngle(out: Record<string, unknown>, src: Record<string, unknown>, key: string): void {
+  const n = numberOf(src[key]);
+  if (n !== undefined) out[key] = ((n % 360) + 360) % 360;
 }
 
 /**
@@ -140,8 +145,8 @@ function normalizeShadow(v: unknown): EffectShadow | null {
   if (src.enabled === false) out.enabled = false;
   const color = colourOf(src.color);
   if (color) out.color = color;
-  passNumber(out as unknown as Record<string, unknown>, src, "opacity");
-  passNumber(out as unknown as Record<string, unknown>, src, "angle");
+  passRange(out as unknown as Record<string, unknown>, src, "opacity", 0, 1);
+  passAngle(out as unknown as Record<string, unknown>, src, "angle");
   passUnit(out as unknown as Record<string, unknown>, src, "distance");
   passUnit(out as unknown as Record<string, unknown>, src, "size");
   return Object.keys(out).length > 0 ? out : null;
@@ -154,7 +159,7 @@ function normalizeGlow(v: unknown): EffectGlow | null {
   if (src.enabled === false) out.enabled = false;
   const color = colourOf(src.color);
   if (color) out.color = color;
-  passNumber(out as unknown as Record<string, unknown>, src, "opacity");
+  passRange(out as unknown as Record<string, unknown>, src, "opacity", 0, 1);
   passUnit(out as unknown as Record<string, unknown>, src, "size");
   passUnit(out as unknown as Record<string, unknown>, src, "choke");
   return Object.keys(out).length > 0 ? out : null;
@@ -193,14 +198,14 @@ export function normalizeLayerEffects(raw: unknown): LayerEffects | null {
     const bevel: EffectBevel = {};
     if (b.enabled === false) bevel.enabled = false;
     passUnit(bevel as unknown as Record<string, unknown>, b, "size");
-    passNumber(bevel as unknown as Record<string, unknown>, b, "angle");
+    passAngle(bevel as unknown as Record<string, unknown>, b, "angle");
     if (typeof b.direction === "string") bevel.direction = b.direction;
     const hc = colourOf(b.highlightColor);
     if (hc) bevel.highlightColor = hc;
-    passNumber(bevel as unknown as Record<string, unknown>, b, "highlightOpacity");
+    passRange(bevel as unknown as Record<string, unknown>, b, "highlightOpacity", 0, 1);
     const sc = colourOf(b.shadowColor);
     if (sc) bevel.shadowColor = sc;
-    passNumber(bevel as unknown as Record<string, unknown>, b, "shadowOpacity");
+    passRange(bevel as unknown as Record<string, unknown>, b, "shadowOpacity", 0, 1);
     if (Object.keys(bevel).length > 0) out.bevel = bevel;
   }
 
@@ -212,7 +217,7 @@ export function normalizeLayerEffects(raw: unknown): LayerEffects | null {
       if (f.enabled === false) fill.enabled = false;
       const color = colourOf(f.color);
       if (color) fill.color = color;
-      passNumber(fill as unknown as Record<string, unknown>, f, "opacity");
+      passRange(fill as unknown as Record<string, unknown>, f, "opacity", 0, 1);
       return Object.keys(fill).length > 0 ? [fill] : [];
     });
     if (fills.length > 0) out.solidFill = fills;
@@ -224,8 +229,8 @@ export function normalizeLayerEffects(raw: unknown): LayerEffects | null {
       const g = v as Record<string, unknown>;
       const grad: EffectGradient = {};
       if (g.enabled === false) grad.enabled = false;
-      passNumber(grad as unknown as Record<string, unknown>, g, "opacity");
-      passNumber(grad as unknown as Record<string, unknown>, g, "angle");
+      passRange(grad as unknown as Record<string, unknown>, g, "opacity", 0, 1);
+      passAngle(grad as unknown as Record<string, unknown>, g, "angle");
       if (g.reverse === true) grad.reverse = true;
       if (typeof g.type === "string") grad.type = g.type;
       const gradient = g.gradient && typeof g.gradient === "object" ? g.gradient as Record<string, unknown> : null;
@@ -239,7 +244,7 @@ export function normalizeLayerEffects(raw: unknown): LayerEffects | null {
           const location = numberOf(st.location);
           if (!color) return [];
           const stop: EffectGradientStop = { color };
-          if (location !== undefined) stop.location = location;
+          if (location !== undefined) stop.location = Math.max(0, Math.min(1, location));
           return [stop];
         });
         if (stops.length > 0) grad.gradient = { ...(grad.gradient ?? {}), colorStops: stops };
@@ -257,7 +262,7 @@ export function normalizeLayerEffects(raw: unknown): LayerEffects | null {
       if (s.enabled === false) stroke.enabled = false;
       const color = colourOf(s.color);
       if (color) stroke.color = color;
-      passNumber(stroke as unknown as Record<string, unknown>, s, "opacity");
+      passRange(stroke as unknown as Record<string, unknown>, s, "opacity", 0, 1);
       passUnit(stroke as unknown as Record<string, unknown>, s, "size");
       if (typeof s.fillType === "string") stroke.fillType = s.fillType;
       return Object.keys(stroke).length > 0 ? [stroke] : [];

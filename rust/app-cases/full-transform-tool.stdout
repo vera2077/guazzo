@@ -1,0 +1,6 @@
+GuazzoEngineCases v1 full-transform-tool
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":2,"y":2,"width":6,"height":4,"rgba":[210,30,30,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=b18ef27c9eab4d8b4b789a7e7aac9099533a707190e19f6ec1282dc511e5cee4 history=["Add Layer","Fill"]
+003 {"op":"full_transform","angleDeg":0,"scaleX":1.25,"scaleY":1.1,"dx":1,"dy":1,"skewX":0.25,"skewY":0.1,"perspective":[0.2,-0.1,0.1,0],"reference":[0.5,0.5],"warp":{"enabled":false,"grid":5,"offsets":[]}} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=7be3fc706334849dad1be8689adf9f2ff2cc52b6fec4eb3d9f1ed5a5f5dbc8e5 history=["Add Layer","Fill","Full Transform"]
+004 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=b18ef27c9eab4d8b4b789a7e7aac9099533a707190e19f6ec1282dc511e5cee4 history=["Add Layer","Fill","Full Transform"]

@@ -1,0 +1,20 @@
+{
+  "name": "layers-basic",
+  "steps": [
+    {"op":"new","width":24,"height":18},
+    {"op":"fill","index":0,"x":2,"y":2,"width":8,"height":6,"rgba":[220,20,20,255]},
+    {"op":"add_above","name":"Blue"},
+    {"op":"fill","x":6,"y":4,"width":8,"height":6,"rgba":[20,20,220,255]},
+    {"op":"add_above","name":"Green"},
+    {"op":"fill","x":10,"y":6,"width":8,"height":6,"rgba":[20,200,20,180]},
+    {"op":"blend","index":2,"mode":"multiply","label":"Layer Blend"},
+    {"op":"visible","index":1,"value":false},
+    {"op":"locked","index":0,"value":true},
+    {"op":"move","delta":-1},
+    {"op":"select","index":0},
+    {"op":"duplicate","index":1},
+    {"op":"delete","index":0},
+    {"op":"select","index":1},
+    {"op":"flatten"}
+  ]
+}

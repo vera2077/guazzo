@@ -1,0 +1,10 @@
+GuazzoEngineCases v1 quick-select
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[200,30,40,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=e76d9aa46499880cee60fe97f0e9ebb108084e3976d13656a886888f235a276a history=["Add Layer","Fill"]
+003 {"op":"fill","x":4,"y":2,"width":4,"height":4,"rgba":[30,90,210,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=04115e6c31ceee85e22eb2e048da3e095bd6fca46095687d2f38ca126c827404 history=["Add Layer","Fill","Fill"]
+004 {"op":"quickselect","x":2,"y":2,"tolerance":0,"mode":"add"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=04115e6c31ceee85e22eb2e048da3e095bd6fca46095687d2f38ca126c827404 history=["Add Layer","Fill","Fill"]
+005 {"op":"quickselect","x":6,"y":4,"tolerance":0,"mode":"add"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=04115e6c31ceee85e22eb2e048da3e095bd6fca46095687d2f38ca126c827404 history=["Add Layer","Fill","Fill"]
+006 {"op":"quickselect","x":6,"y":4,"tolerance":0,"mode":"subtract"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=04115e6c31ceee85e22eb2e048da3e095bd6fca46095687d2f38ca126c827404 history=["Add Layer","Fill","Fill"]
+007 {"op":"erase_selection"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=cbf490dd23b6068cd7c082a220584fd1a67ed137252f982116a76b92349eeef8 history=["Add Layer","Fill","Fill","Delete"]
+008 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=04115e6c31ceee85e22eb2e048da3e095bd6fca46095687d2f38ca126c827404 history=["Add Layer","Fill","Fill","Delete"]

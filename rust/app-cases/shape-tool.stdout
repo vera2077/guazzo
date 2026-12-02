@@ -1,0 +1,4 @@
+GuazzoEngineCases v1 shape-tool
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"shape","spec":{"kind":"rectangle","x0":1,"y0":1,"x1":10,"y1":7,"fill":[30,90,210],"fillAlpha":1}} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=5c376b2465e81a459ac0ffe0d630e14a75e860a22e4cee397bc68990e7783448 history=["Shape rectangle"]
+002 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Shape rectangle"]

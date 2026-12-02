@@ -9,6 +9,159 @@
 
 import { TILE, type TileGrid } from "./tile.ts";
 
+interface WasmRectEngine {
+  set_selection_alpha(alpha: Uint8Array): void;
+  invert_selection(): void;
+  select_rect(x: number, y: number, width: number, height: number): void;
+  select_ellipse(x: number, y: number, width: number, height: number): void;
+  select_polygon(points: number[], winding: string): boolean;
+  selection_dab(x: number, y: number, radius: number, target: number): void;
+  selection_alpha(): Uint8Array;
+  free(): void;
+}
+
+/**
+ * Rectangular selection through the Rust engine. The browser build preloads
+ * the WASM module; only fresh masks are routed so additive/subtractive drags
+ * keep merging through the original TypeScript path (ADR-075).
+ */
+/** Paint a hard circular Quick Mask dab through WASM; false means fall back locally. */
+export function quickMaskDabWithWasm(mask: SelectionMask, x: number, y: number, radius: number, target: number): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as { Engine: new (width: number, height: number) => WasmRectEngine } | undefined;
+  if (!mod) return false;
+  let engine: WasmRectEngine | undefined;
+  try {
+    engine = new mod.Engine(mask.width, mask.height);
+    const alpha = new Uint8Array(mask.width * mask.height);
+    for (let i = 0; i < alpha.length; i++) alpha[i] = mask.alphaAt(i % mask.width, Math.floor(i / mask.width));
+    engine.set_selection_alpha(alpha);
+    engine.selection_dab(x, y, radius, target);
+    const next = engine.selection_alpha();
+    if (next.length !== alpha.length) return false;
+    for (let i = 0; i < next.length; i++) mask.setAlpha(i % mask.width, Math.floor(i / mask.width), next[i]!);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+function selectRectWithWasm(mask: SelectionMask, x: number, y: number, w: number, h: number): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (width: number, height: number) => WasmRectEngine }
+    | undefined;
+  if (!mod) return false;
+  let engine: WasmRectEngine | null = null;
+  try {
+    engine = new mod.Engine(mask.width, mask.height);
+    engine.select_rect(x, y, w, h);
+    const alpha = engine.selection_alpha();
+    if (alpha.length !== mask.width * mask.height) return false;
+    for (let i = 0; i < alpha.length; i++) {
+      const a = alpha[i] ?? 0;
+      if (a !== 0) mask.setAlpha(i % mask.width, Math.floor(i / mask.width), a);
+    }
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
+/**
+ * Elliptical selection through the Rust engine. Fresh masks only: additive or
+ * subtractive drags keep merging through the original TypeScript path.
+ */
+function selectEllipseWithWasm(mask: SelectionMask, x: number, y: number, w: number, h: number): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (width: number, height: number) => WasmRectEngine }
+    | undefined;
+  if (!mod) return false;
+  let engine: WasmRectEngine | null = null;
+  try {
+    engine = new mod.Engine(mask.width, mask.height);
+    engine.select_ellipse(x, y, w, h);
+    const alpha = engine.selection_alpha();
+    if (alpha.length !== mask.width * mask.height) return false;
+    for (let i = 0; i < alpha.length; i++) {
+      const a = alpha[i] ?? 0;
+      if (a !== 0) mask.setAlpha(i % mask.width, Math.floor(i / mask.width), a);
+    }
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
+/**
+ * Polygonal / freehand-lasso selection through the Rust engine. Fresh masks
+ * only: additive or subtractive drags keep merging in TypeScript.
+ */
+function selectPolygonWithWasm(
+  mask: SelectionMask,
+  points: readonly (readonly [number, number])[],
+  winding: "evenodd" | "nonzero",
+): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (width: number, height: number) => WasmRectEngine }
+    | undefined;
+  if (!mod) return false;
+  let engine: WasmRectEngine | null = null;
+  try {
+    engine = new mod.Engine(mask.width, mask.height);
+    const flat: number[] = [];
+    for (const [x, y] of points) { flat.push(x, y); }
+    if (!engine.select_polygon(flat, winding)) return false;
+    const alpha = engine.selection_alpha();
+    if (alpha.length !== mask.width * mask.height) return false;
+    for (let i = 0; i < alpha.length; i++) {
+      const a = alpha[i] ?? 0;
+      if (a !== 0) mask.setAlpha(i % mask.width, Math.floor(i / mask.width), a);
+    }
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
+/**
+ * Invert selection coverage through the Rust engine. The browser build preloads
+ * the module; any error leaves the original TypeScript inversion in place (ADR-098).
+ */
+function invertWithWasm(mask: SelectionMask): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (width: number, height: number) => WasmRectEngine }
+    | undefined;
+  if (!mod) return false;
+  let engine: WasmRectEngine | null = null;
+  try {
+    engine = new mod.Engine(mask.width, mask.height);
+    const alpha = new Uint8Array(mask.width * mask.height);
+    for (let y = 0; y < mask.height; y++) {
+      for (let x = 0; x < mask.width; x++) alpha[y * mask.width + x] = mask.alphaAt(x, y);
+    }
+    engine.set_selection_alpha(alpha);
+    engine.invert_selection();
+    const outAlpha = engine.selection_alpha();
+    if (outAlpha.length !== alpha.length) return false;
+    for (let y = 0; y < mask.height; y++) {
+      for (let x = 0; x < mask.width; x++) mask.setAlpha(x, y, outAlpha[y * mask.width + x] ?? 0);
+    }
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
+
 /** Minimal per-pixel clip contract used by paint/adjust/filter/gradient. */
 export interface PixelMask {
   /** Selection alpha at document coordinates; 0 = not selected. */
@@ -201,6 +354,7 @@ export class SelectionMask implements PixelMask {
   }
 
   selectRect(x: number, y: number, w: number, h: number): void {
+    if (this.isEmpty() && selectRectWithWasm(this, x, y, w, h)) return;
     const x1 = Math.max(0, Math.floor(x)), y1 = Math.max(0, Math.floor(y));
     const x2 = Math.min(this.width, Math.ceil(x + w)), y2 = Math.min(this.height, Math.ceil(y + h));
     for (let gy = y1; gy < y2; gy++) for (let gx = x1; gx < x2; gx++) this.setPx(gx, gy, true);
@@ -208,6 +362,7 @@ export class SelectionMask implements PixelMask {
 
   selectEllipse(x: number, y: number, w: number, h: number): void {
     if (w <= 0 || h <= 0) return;
+    if (this.isEmpty() && selectEllipseWithWasm(this, x, y, w, h)) return;
     const cx = x + w / 2, cy = y + h / 2;
     const rx = w / 2, ry = h / 2;
     const x1 = Math.max(0, Math.floor(x)), y1 = Math.max(0, Math.floor(y));
@@ -236,6 +391,7 @@ export class SelectionMask implements PixelMask {
     winding: "evenodd" | "nonzero" = "evenodd",
   ): boolean {
     if (points.length < 3) return false;
+    if (this.isEmpty() && selectPolygonWithWasm(this, points, winding)) return true;
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const [px, py] of points) {
       if (px < minX) minX = px;
@@ -282,6 +438,7 @@ export class SelectionMask implements PixelMask {
   /** Flip selection inside the document bounds (allocates every tile). */
   invert(): void {
     this.rev++;
+    if (invertWithWasm(this)) return;
     const cols = Math.ceil(this.width / TILE), rows = Math.ceil(this.height / TILE);
     for (let ty = 0; ty < rows; ty++) {
       for (let tx = 0; tx < cols; tx++) {
@@ -317,9 +474,73 @@ export class SelectionMask implements PixelMask {
   }
 }
 
+/**
+ * A hard rectangular selection can be erased by the Rust engine; feathered or
+ * non-rectangular selections stay on the TypeScript path.
+ */
+function solidRectOf(mask: SelectionMask): { x: number; y: number; w: number; h: number } | null {
+  let minX = Infinity, minY = Infinity, maxX = -1, maxY = -1, count = 0, binary = true;
+  mask.forEachTile((mt, _tx, _ty, bx, by) => {
+    for (let yy = 0; yy < TILE; yy++) {
+      for (let xx = 0; xx < TILE; xx++) {
+        const a = mt[yy * TILE + xx] ?? 0;
+        if (a === 0) continue;
+        if (a !== 255) { binary = false; continue; }
+        const gx = bx + xx, gy = by + yy;
+        if (gx >= mask.width || gy >= mask.height) continue;
+        count++;
+        if (gx < minX) minX = gx;
+        if (gy < minY) minY = gy;
+        if (gx > maxX) maxX = gx;
+        if (gy > maxY) maxY = gy;
+      }
+    }
+  });
+  if (!binary || count === 0) return null;
+  if (count !== (maxX - minX + 1) * (maxY - minY + 1)) return null;
+  return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+}
+
+interface WasmClearEngine {
+  select_rect(x: number, y: number, w: number, h: number): void;
+  clear_selection(): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+function clearMaskedWithWasm(grid: TileGrid, r: { x: number; y: number; w: number; h: number }): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: { from_project_json(json: string): WasmClearEngine } }
+    | undefined;
+  if (!mod) return false;
+  let engine: WasmClearEngine | null = null;
+  try {
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Erase");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "clear"));
+    engine = mod.Engine.from_project_json(json);
+    engine.select_rect(r.x, r.y, r.w, r.h);
+    engine.clear_selection();
+    const loaded = deserializeProject(JSON.parse(engine.project_json("clear"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return false;
+    const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+    out.grid.readRect(0, 0, grid.width, grid.height, buf);
+    grid.writeRect(0, 0, grid.width, grid.height, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 /** Erase layer pixels under a selection mask (the Delete key).
  *  Alpha scales by (1 - ma/255); rgb is kept (straight-alpha semantics). */
 export function clearMasked(grid: TileGrid, mask: SelectionMask): void {
+  const rect = solidRectOf(mask);
+  if (rect && clearMaskedWithWasm(grid, rect)) return;
   mask.forEachTile((mt, tx, ty, bx, by) => {
     const tile = grid.tile(tx, ty, false);
     if (!tile) return; // nothing painted in this region

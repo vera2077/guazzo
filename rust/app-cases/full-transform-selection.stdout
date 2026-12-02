@@ -1,0 +1,7 @@
+GuazzoEngineCases v1 full-transform-selection
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[40,60,210,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=6469161d0aa6f897a7a08cd5d74db7c134db93aeda9ee997ac85b6c2e9a38f85 history=["Add Layer","Fill"]
+003 {"op":"select_rect","x":2,"y":2,"width":5,"height":4} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=6469161d0aa6f897a7a08cd5d74db7c134db93aeda9ee997ac85b6c2e9a38f85 history=["Add Layer","Fill"]
+004 {"op":"full_transform_selection","angleDeg":0,"scaleX":1,"scaleY":1,"dx":3,"dy":2,"skewX":0.2,"skewY":0,"perspective":[0.1,0,0,0],"reference":[0.5,0.5],"warp":{"enabled":false,"grid":5,"offsets":[]}} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=a7f33e690bd7d424843342ad46a41bc0451c4e5ab507077c6eef5a259fe0fee2 history=["Add Layer","Fill","Full Transform Selection"]
+005 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=6469161d0aa6f897a7a08cd5d74db7c134db93aeda9ee997ac85b6c2e9a38f85 history=["Add Layer","Fill","Full Transform Selection"]

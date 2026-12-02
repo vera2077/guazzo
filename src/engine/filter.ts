@@ -10,6 +10,8 @@
 
 import { TileGrid, TILE } from "./tile.ts";
 import type { PixelMask } from "./mask.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 
 export type FilterKind = "blur" | "sharpen" | "unsharp" | "noise" | "pixelate";
 
@@ -185,12 +187,98 @@ function blurFloat(buf: Float32Array, w: number, h: number, sigma: number): void
   }
 }
 
+/** Synchronous bridge to the preloaded Rust engine for Pixelate. */
+function pixelateWithWasm(grid: TileGrid, x: number, y: number, w: number, h: number, amount: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              pixelate(x: number, y: number, w: number, h: number, amount: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Pixelate");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "pixelate"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.pixelate(x, y, w, h, amount)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("pixelate"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+
+/** Synchronous bridge to the preloaded Rust engine for classic neighbour filters. */
+function classicFilterWithWasm(
+  grid: TileGrid,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  kind: "blur" | "sharpen" | "unsharp" | "noise",
+  amount: number
+): boolean {
+  if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(w) || !Number.isInteger(h)) return false;
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              classic_filter(x: number, y: number, w: number, h: number, kind: string, amount: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Filter");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "filter"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.classic_filter(x, y, w, h, kind, amount)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("filter"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
 export function applyFilter(grid: TileGrid, x: number, y: number, w: number, h: number, o: FilterOptions, mask?: PixelMask): void {
   // clamp to grid
   const x0 = Math.max(0, x), y0 = Math.max(0, y);
   const x1 = Math.min(grid.width, x + w), y1 = Math.min(grid.height, y + h);
   const rw = x1 - x0, rh = y1 - y0;
   if (rw <= 0 || rh <= 0) return;
+
+  if ((o.kind === "blur" || o.kind === "sharpen" || o.kind === "unsharp" || o.kind === "noise") && !mask && classicFilterWithWasm(grid, x0, y0, rw, rh, o.kind, o.amount)) return;
+
+  if (o.kind === "pixelate" && !mask && pixelateWithWasm(grid, x0, y0, rw, rh, o.amount)) return;
 
   if (o.kind === "noise") {
     const rand = mulberry32(0x9e3779b9);

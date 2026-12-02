@@ -8,6 +8,8 @@
 
 import { TILE, type TileGrid } from "./tile.ts";
 import { SelectionMask, clearMasked, type PixelMask } from "./mask.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 
 export interface RegionOptions {
   /** Per-channel colour distance allowed, 0..255 (Photoshop's tolerance). */
@@ -149,6 +151,58 @@ export function regionMap(
   return { map, count, bbox: maxX < 0 ? null: { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 } };
 }
 
+interface WasmWandEngine {
+  magic_wand(x: number, y: number, tolerance: number, contiguous: boolean, antialias: boolean): boolean;
+  selection_alpha(): Uint8Array;
+  free(): void;
+}
+
+/**
+ * Magic Wand through the Rust engine. The browser build preloads the WASM
+ * module, so every plain click can be routed; any error falls back to the
+ * original TypeScript region grow (ADR-074).
+ */
+function wandWithWasm(
+  px: Uint8ClampedArray,
+  w: number,
+  h: number,
+  x: number,
+  y: number,
+  opts: RegionOptions & { antialias?: boolean },
+): { mask: SelectionMask; bbox: { x: number; y: number; w: number; h: number } } | null | undefined {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: { from_project_json(json: string): WasmWandEngine } }
+    | undefined;
+  if (!mod) return undefined;
+  let engine: WasmWandEngine | null = null;
+  try {
+    const doc = new Document(w, h);
+    const layer = doc.addLayer("Wand");
+    layer.grid.writeRect(0, 0, w, h, px);
+    const json = JSON.stringify(serializeProject(doc, "wand"));
+    engine = mod.Engine.from_project_json(json);
+    const tolerance = Math.max(0, Math.min(255, Math.round(opts.tolerance ?? 32)));
+    const found = engine.magic_wand(
+      Math.floor(x), Math.floor(y), tolerance,
+      opts.contiguous !== false, opts.antialias !== false,
+    );
+    if (!found) return null;
+    const alpha = engine.selection_alpha();
+    const mask = new SelectionMask(w, h);
+    for (let i = 0; i < w * h; i++) {
+      const a = alpha[i] ?? 0;
+      if (a !== 0) mask.setAlpha(i % w, Math.floor(i / w), a);
+    }
+    const bbox = mask.bbox();
+    if (!bbox) return null;
+    return { mask, bbox };
+  } catch {
+    return undefined;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 /**
  * Magic Wand: turn the region under (x, y) into a selection mask.
  * `antialias` gives boundary pixels a half-selected edge so feathering and
@@ -162,6 +216,8 @@ export function magicWand(
   y: number,
   opts: RegionOptions & { antialias?: boolean } = {},
 ): { mask: SelectionMask; bbox: { x: number; y: number; w: number; h: number } } | null {
+  const routed = wandWithWasm(px, w, h, x, y, opts);
+  if (routed !== undefined) return routed;
   const { map, count, bbox } = regionMap(px, w, h, x, y, opts);
   if (count === 0 || !bbox) return null;
   const mask = new SelectionMask(w, h);
@@ -189,6 +245,70 @@ export function magicWand(
   return { mask, bbox };
 }
 
+interface WasmFloodEngine {
+  flood(x: number, y: number, color: number[], tolerance: number, contiguous: boolean): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+/**
+ * Paint Bucket through the Rust engine. Only the plain case is routed: no
+ * selection mask and a fully opaque colour, which is what Font Bucket uses by
+ * default. Everything else keeps the TypeScript path (ADR-065).
+ */
+function floodWithWasm(
+  grid: TileGrid,
+  x: number,
+  y: number,
+  color: RGBA,
+  tolerance: number,
+  contiguous: boolean,
+): { x: number; y: number; w: number; h: number } | null | undefined {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: { from_project_json(json: string): WasmFloodEngine } }
+    | undefined;
+  if (!mod) return undefined;
+  const w = grid.width, h = grid.height;
+  const before = sampleGrid(grid, w, h);
+  let engine: WasmFloodEngine | null = null;
+  try {
+    const doc = new Document(w, h);
+    const layer = doc.addLayer("Bucket");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "bucket"));
+    engine = mod.Engine.from_project_json(json);
+    const touched = engine.flood(x, y, [color.r, color.g, color.b, color.a], tolerance, contiguous);
+    if (!touched) return null;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("bucket"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return undefined;
+    const buf = new Uint8ClampedArray(w * h * 4);
+    out.grid.readRect(0, 0, w, h, buf);
+    grid.writeRect(0, 0, w, h, buf);
+    const after = sampleGrid(grid, w, h);
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let yy = 0; yy < h; yy++) {
+      for (let xx = 0; xx < w; xx++) {
+        const i = (yy * w + xx) * 4;
+        for (let k = 0; k < 4; k++) {
+          if (before[i + k] !== after[i + k]) {
+            if (xx < minX) minX = xx;
+            if (yy < minY) minY = yy;
+            if (xx > maxX) maxX = xx;
+            if (yy > maxY) maxY = yy;
+            k = 4;
+          }
+        }
+      }
+    }
+    return maxX < 0 ? null : { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+  } catch {
+    return undefined;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 /**
  * Paint Bucket: flood the region under (x, y) on a layer and fill it with
  * `color`, blending source-over so soft selections fade instead of cutting.
@@ -201,6 +321,11 @@ export function floodFill(
   color: RGBA,
   opts: RegionOptions & { mask?: PixelMask | null } = {},
 ): { x: number; y: number; w: number; h: number } | null {
+  if (!opts.mask && color.a === 255) {
+    const tolerance = Math.max(0, Math.min(255, Math.round(opts.tolerance ?? 32)));
+    const routed = floodWithWasm(grid, Math.floor(x), Math.floor(y), color, tolerance, opts.contiguous !== false);
+    if (routed !== undefined) return routed;
+  }
   const w = grid.width, h = grid.height;
   const px = sampleGrid(grid, w, h);
   const { map, count, bbox } = regionMap(px, w, h, x, y, opts);
@@ -241,6 +366,73 @@ function writeRegion(src: Uint8ClampedArray, srcW: number, r: { x: number; y: nu
   return out;
 }
 
+interface WasmEraseEngine {
+  magic_erase(x: number, y: number, tolerance: number, contiguous: boolean, antialias: boolean): boolean;
+  set_selection_alpha(alpha: Uint8Array): void;
+  project_json(name: string): string;
+  free(): void;
+}
+
+/**
+ * Magic Eraser through the Rust engine. The browser build preloads the WASM
+ * module, so a plain click is routed whenever the selection can be expressed
+ * as full-canvas coverage; any error keeps the original TypeScript path.
+ * The user's selection is passed as coverage and is never replaced (ADR-136).
+ */
+function eraseRegionWithWasm(
+  grid: TileGrid,
+  px: Uint8ClampedArray,
+  w: number,
+  h: number,
+  x: number,
+  y: number,
+  opts: RegionOptions & { clip?: PixelMask; antialias?: boolean },
+): number | undefined {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: { from_project_json(json: string): WasmEraseEngine } }
+    | undefined;
+  if (!mod) return undefined;
+  let engine: WasmEraseEngine | null = null;
+  try {
+    const doc = new Document(w, h);
+    const layer = doc.addLayer("Eraser");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "eraser"));
+    engine = mod.Engine.from_project_json(json);
+    if (opts.clip) {
+      const alpha = new Uint8Array(w * h);
+      for (let yy = 0; yy < h; yy++) {
+        for (let xx = 0; xx < w; xx++) {
+          alpha[yy * w + xx] = opts.clip!.alphaAt(xx, yy);
+        }
+      }
+      engine.set_selection_alpha(alpha);
+    }
+    const tolerance = Math.max(0, Math.min(255, Math.round(opts.tolerance ?? 32)));
+    const touched = engine.magic_erase(
+      Math.floor(x), Math.floor(y), tolerance,
+      opts.contiguous !== false, opts.antialias !== false,
+    );
+    if (!touched) return 0;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("eraser"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return undefined;
+    const buf = new Uint8ClampedArray(w * h * 4);
+    out.grid.readRect(0, 0, w, h, buf);
+    grid.writeRect(0, 0, w, h, buf);
+    const after = sampleGrid(grid, w, h);
+    let erased = 0;
+    for (let i = 3; i < after.length; i += 4) {
+      if ((px[i] ?? 0) > (after[i] ?? 0)) erased++;
+    }
+    return erased;
+  } catch {
+    return undefined;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 /**
  * Magic Eraser: the wand's region, clipped to the current selection and then
  * cleared. Returns the pixel count erased, or 0 when the seed found nothing.
@@ -258,6 +450,8 @@ export function eraseRegion(
   y: number,
   opts: RegionOptions & { clip?: PixelMask; antialias?: boolean } = {},
 ): number {
+  const routed = eraseRegionWithWasm(grid, px, w, h, x, y, opts);
+  if (routed !== undefined) return routed;
   const hit = magicWand(px, w, h, x, y, opts);
   if (!hit) return 0;
   const mask = hit.mask;

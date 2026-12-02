@@ -1,0 +1,8 @@
+GuazzoEngineCases v1 mask-dab
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[210,30,30,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill"]
+003 {"op":"mask_dab","index":1,"x":4.5,"y":3.5,"radius":3,"hardness":0.5,"alpha":0.8,"value":0} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=bee366e2807110d58c887a2b23a98b173d30ea4b59a42b4ae65922059fe08d6e history=["Add Layer","Fill","Paint Mask"]
+004 {"op":"mask_dab","index":1,"x":6.5,"y":5.5,"radius":2,"hardness":0.75,"alpha":0.6,"value":255} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=5a7cd103529fe5536b4f73249db4879b5acdc0b3a92cee20ea0a8e746bab4aa8 history=["Add Layer","Fill","Paint Mask","Paint Mask"]
+005 {"op":"mask_apply","index":1} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=5a7cd103529fe5536b4f73249db4879b5acdc0b3a92cee20ea0a8e746bab4aa8 history=["Add Layer","Fill","Paint Mask","Paint Mask","Apply Layer Mask"]
+006 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=5a7cd103529fe5536b4f73249db4879b5acdc0b3a92cee20ea0a8e746bab4aa8 history=["Add Layer","Fill","Paint Mask","Paint Mask","Apply Layer Mask"]

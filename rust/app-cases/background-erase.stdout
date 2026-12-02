@@ -1,0 +1,5 @@
+GuazzoEngineCases v1 background-erase
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[200,30,40,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=e76d9aa46499880cee60fe97f0e9ebb108084e3976d13656a886888f235a276a history=["Fill"]
+002 {"op":"bgerase","x":6,"y":4,"radius":3,"hardness":1,"target":[200,30,40],"tolerance":5} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=0e55f15491589ab907cea5f984e1f42e8a72a1f96ce9a47f70b3156a8b856503 history=["Fill","Background Erase"]
+003 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=e76d9aa46499880cee60fe97f0e9ebb108084e3976d13656a886888f235a276a history=["Fill","Background Erase"]

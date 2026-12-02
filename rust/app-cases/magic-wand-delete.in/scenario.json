@@ -1,0 +1,37 @@
+{
+  "name": "magic-wand-delete",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 2,
+      "y": 2,
+      "width": 6,
+      "height": 5,
+      "rgba": [
+        210,
+        30,
+        30,
+        255
+      ]
+    },
+    {
+      "op": "wand",
+      "x": 4,
+      "y": 4,
+      "tolerance": 0,
+      "contiguous": true,
+      "antialias": true
+    },
+    {
+      "op": "erase_selection"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

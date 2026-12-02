@@ -1,0 +1,65 @@
+{
+  "name": "magnetic-lasso",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 6,
+      "height": 9,
+      "rgba": [
+        30,
+        90,
+        210,
+        255
+      ]
+    },
+    {
+      "op": "magnetic",
+      "points": [
+        [
+          4,
+          2
+        ],
+        [
+          8,
+          2
+        ],
+        [
+          8,
+          7
+        ],
+        [
+          4,
+          7
+        ]
+      ],
+      "radius": 3,
+      "winding": "evenodd"
+    },
+    {
+      "op": "erase_selection"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

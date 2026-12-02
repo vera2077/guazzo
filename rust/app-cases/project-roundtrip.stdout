@@ -1,0 +1,11 @@
+GuazzoEngineCases v1 project-roundtrip
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Red"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":1,"y":1,"width":4,"height":3,"rgba":[220,20,20,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal active=1 hash=90d87c9a84cc6243cdc2059b31b6c1fb4d4806d746934eddf48bfa74e47d8d95 history=["Add Layer","Fill"]
+003 {"op":"save"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal active=1 hash=90d87c9a84cc6243cdc2059b31b6c1fb4d4806d746934eddf48bfa74e47d8d95 history=[]
+004 {"op":"add_above","name":"Blue"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal|0:Blue:pixel:1:0:normal active=2 hash=90d87c9a84cc6243cdc2059b31b6c1fb4d4806d746934eddf48bfa74e47d8d95 history=["Add Layer"]
+005 {"op":"fill","x":3,"y":2,"width":4,"height":3,"rgba":[20,20,220,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal|0:Blue:pixel:1:0:normal active=2 hash=a71d0162c88f901285ae51d7930206c268c0cea38aa4d74747f6b0d59fee277c history=["Add Layer","Fill"]
+006 {"op":"load"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal active=1 hash=90d87c9a84cc6243cdc2059b31b6c1fb4d4806d746934eddf48bfa74e47d8d95 history=[]
+007 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal active=1 hash=90d87c9a84cc6243cdc2059b31b6c1fb4d4806d746934eddf48bfa74e47d8d95 history=[]
+008 {"op":"save"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal active=1 hash=90d87c9a84cc6243cdc2059b31b6c1fb4d4806d746934eddf48bfa74e47d8d95 history=[]
+009 {"op":"redo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal active=1 hash=90d87c9a84cc6243cdc2059b31b6c1fb4d4806d746934eddf48bfa74e47d8d95 history=[]

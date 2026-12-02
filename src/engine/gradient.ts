@@ -12,6 +12,45 @@
 import { TILE, type TileGrid } from "./tile.ts";
 import { compositePixel, clamp01 } from "./blend.ts";
 import type { PixelMask } from "./mask.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
+
+interface WasmGradientEngine {
+  gradient(x: number, y: number, w: number, h: number, specJson: string): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+/** Route the unmasked Gradient tool through Rust; masked fills stay in TS. */
+function fillGradientWithWasm(
+  grid: TileGrid,
+  x: number, y: number, w: number, h: number, spec: GradientSpec,
+): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: { from_project_json(json: string): WasmGradientEngine } }
+    | undefined;
+  if (!mod) return false;
+  let engine: WasmGradientEngine | null = null;
+  try {
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Gradient");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "gradient"));
+    engine = mod.Engine.from_project_json(json);
+    engine.gradient(x, y, w, h, JSON.stringify(spec));
+    const loaded = deserializeProject(JSON.parse(engine.project_json("gradient"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return false;
+    const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+    out.grid.readRect(0, 0, grid.width, grid.height, buf);
+    grid.writeRect(0, 0, grid.width, grid.height, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
 
 export interface GradColor {
   r: number; // 0..255
@@ -35,6 +74,7 @@ export function fillGradient(
   spec: GradientSpec,
   mask?: PixelMask,
 ): void {
+  if (!mask && fillGradientWithWasm(grid, x, y, w, h, spec)) return;
   const x0 = Math.max(0, Math.floor(x));
   const y0 = Math.max(0, Math.floor(y));
   const x1 = Math.min(grid.width, Math.ceil(x + w));

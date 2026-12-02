@@ -1,0 +1,8 @@
+GuazzoEngineCases v1 mask-fill
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[210,30,30,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill"]
+003 {"op":"select_rect","x":3,"y":2,"width":6,"height":5} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill"]
+004 {"op":"mask_fill","index":1} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=97ddbb06bb083e0b07cd58fafc2c8937999a9b6de633c7c978491508bab9e14a history=["Add Layer","Fill","Fill Mask From Selection"]
+005 {"op":"mask_apply","index":1} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=97ddbb06bb083e0b07cd58fafc2c8937999a9b6de633c7c978491508bab9e14a history=["Add Layer","Fill","Fill Mask From Selection","Apply Layer Mask"]
+006 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=97ddbb06bb083e0b07cd58fafc2c8937999a9b6de633c7c978491508bab9e14a history=["Add Layer","Fill","Fill Mask From Selection","Apply Layer Mask"]

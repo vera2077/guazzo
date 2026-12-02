@@ -3,6 +3,8 @@
 // Kept separate from paint.ts because a dab here reads its neighbourhood.
 import { TILE, type TileGrid } from "./tile.ts";
 import type { PixelMask } from "./mask.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 
 /** Undo hook: a stroke session records each tile's before-image the first time
  *  a dab touches it, so one history entry can undo the whole stroke. */
@@ -88,8 +90,48 @@ export interface DodgeBurnOptions extends RetouchDab {
 }
 
 /** Lighten (dodge) or darken (burn) pixels, gated by tonal range. */
+interface DodgeBurnWasmEngine {
+  dodge_burn(x: number, y: number, radius: number, hardness: number, amount: number, options: string): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+function dodgeBurnWithWasm(grid: TileGrid, o: DodgeBurnOptions): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | { Engine: { from_project_json(json: string): DodgeBurnWasmEngine } }
+      | undefined;
+    if (!mod) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Dodge Burn");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "dodge-burn"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      const options = JSON.stringify({ mode: o.mode, range: o.range });
+      if (!engine.dodge_burn(o.x, o.y, o.radius, o.hardness, o.amount, options)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("dodge-burn"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const w = grid.width;
+      const h = grid.height;
+      const buf = new Uint8ClampedArray(w * h * 4);
+      out.grid.readRect(0, 0, w, h, buf);
+      grid.writeRect(0, 0, w, h, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+
 export function dodgeBurnDab(grid: TileGrid, o: DodgeBurnOptions): Rect4 | null {
   const b = dabBounds(grid, o);
+  if (b && !o.clip && !o.mask && dodgeBurnWithWasm(grid, o)) {
+    return { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 };
+  }
   if (!b || o.amount <= 0 || o.radius <= 0) return null;
   let touched = false;
   grid.forEachTileInRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, (tile, cx, cy, cw, ch, bx, by) => {
@@ -128,8 +170,48 @@ export interface SpongeOptions extends RetouchDab {
 }
 
 /** Push colour away from / toward grey. */
+interface SpongeWasmEngine {
+  sponge(x: number, y: number, radius: number, hardness: number, amount: number, options: string): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+function spongeWithWasm(grid: TileGrid, o: SpongeOptions): boolean {
+  if (o.amount <= 0) return false;
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | { Engine: { from_project_json(json: string): SpongeWasmEngine } }
+      | undefined;
+    if (!mod) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Sponge");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "sponge"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      const options = JSON.stringify({ mode: o.mode, vibrance: !!o.vibrance });
+      if (!engine.sponge(o.x, o.y, o.radius, o.hardness, o.amount, options)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("sponge"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const w = grid.width, h = grid.height;
+      const buf = new Uint8ClampedArray(w * h * 4);
+      out.grid.readRect(0, 0, w, h, buf);
+      grid.writeRect(0, 0, w, h, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+
 export function spongeDab(grid: TileGrid, o: SpongeOptions): Rect4 | null {
   const b = dabBounds(grid, o);
+  if (b && !o.clip && !o.mask && spongeWithWasm(grid, o)) {
+    return { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 };
+  }
   if (!b || o.amount <= 0) return null;
   let touched = false;
   grid.forEachTileInRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, (tile, cx, cy, cw, ch, bx, by) => {
@@ -172,8 +254,47 @@ export interface FocusOptions extends RetouchDab {
 }
 
 /** Local 3x3 gaussian blur or unsharp-mask style sharpening. */
+interface FocusWasmEngine {
+  focus(x: number, y: number, radius: number, hardness: number, strength: number, options: string): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+function focusWithWasm(grid: TileGrid, o: FocusOptions): boolean {
+  if (o.strength <= 0) return false;
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | { Engine: { from_project_json(json: string): FocusWasmEngine } }
+      | undefined;
+    if (!mod) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Focus");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "focus"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      const options = JSON.stringify({ mode: o.mode });
+      if (!engine.focus(o.x, o.y, o.radius, o.hardness, o.strength, options)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("focus"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const w = grid.width, h = grid.height;
+      const buf = new Uint8ClampedArray(w * h * 4);
+      out.grid.readRect(0, 0, w, h, buf);
+      grid.writeRect(0, 0, w, h, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
 export function focusDab(grid: TileGrid, o: FocusOptions): Rect4 | null {
   const b = dabBounds(grid, o);
+  if (b && !o.clip && !o.mask && focusWithWasm(grid, o)) {
+    return { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 };
+  }
   if (!b || o.strength <= 0) return null;
   // read one pixel wider so the 3x3 kernel has neighbours inside the buffer
   const big: Bounds = {
@@ -237,6 +358,42 @@ export function focusDab(grid: TileGrid, o: FocusOptions): Rect4 | null {
   return touched ? { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 } : null;
 }
 
+interface SmudgeWasmEngine {
+  smudge(x: number, y: number, radius: number, hardness: number, options: string): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+function smudgeWithWasm(grid: TileGrid, o: SmudgeOptions): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | { Engine: { from_project_json(json: string): SmudgeWasmEngine } }
+      | undefined;
+    if (!mod) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Smudge");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "smudge"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      const options = JSON.stringify({ fromX: o.fromX, fromY: o.fromY, strength: o.strength });
+      if (!engine.smudge(o.x, o.y, o.radius, o.hardness, options)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("smudge"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const w = grid.width, h = grid.height;
+      const buf = new Uint8ClampedArray(w * h * 4);
+      out.grid.readRect(0, 0, w, h, buf);
+      grid.writeRect(0, 0, w, h, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+
 export interface SmudgeOptions extends RetouchDab {
   /** where the stroke came from — pixels are pulled along this vector */
   fromX: number;
@@ -247,6 +404,9 @@ export interface SmudgeOptions extends RetouchDab {
 /** Drag wet pixels along the stroke, like a finger through paint. */
 export function smudgeDab(grid: TileGrid, o: SmudgeOptions): Rect4 | null {
   const b = dabBounds(grid, o);
+  if (b && !o.clip && !o.mask && smudgeWithWasm(grid, o)) {
+    return { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 };
+  }
   if (!b || o.strength <= 0) return null;
   const dx = o.x - o.fromX, dy = o.y - o.fromY;
   if (dx === 0 && dy === 0) return null;
@@ -282,6 +442,41 @@ export function smudgeDab(grid: TileGrid, o: SmudgeOptions): Rect4 | null {
   return touched ? { x: b.x0, y: b.y0, w: bw, h: bh } : null;
 }
 
+interface CloneWasmEngine {
+  clone_stamp(x: number, y: number, radius: number, hardness: number, offsetX: number, offsetY: number, alpha: number): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+function cloneWithWasm(grid: TileGrid, o: CloneOptions): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | { Engine: { from_project_json(json: string): CloneWasmEngine } }
+      | undefined;
+    if (!mod) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Clone");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "clone"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.clone_stamp(o.x, o.y, o.radius, o.hardness, o.offsetX, o.offsetY, o.alpha)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("clone"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const w = grid.width, h = grid.height;
+      const buf = new Uint8ClampedArray(w * h * 4);
+      out.grid.readRect(0, 0, w, h, buf);
+      grid.writeRect(0, 0, w, h, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+
 export interface CloneOptions extends RetouchDab {
   /** offset from the painted pixel to its source pixel */
   offsetX: number;
@@ -293,6 +488,9 @@ export interface CloneOptions extends RetouchDab {
 export function cloneDab(grid: TileGrid, o: CloneOptions): Rect4 | null {
   const b = dabBounds(grid, o);
   if (!b || o.alpha <= 0) return null;
+  if (!o.clip && !o.mask && cloneWithWasm(grid, o)) {
+    return { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 };
+  }
   const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
   const sx0 = b.x0 + o.offsetX, sy0 = b.y0 + o.offsetY;
   const src = new Uint8ClampedArray(bw * bh * 4);
@@ -327,6 +525,39 @@ export function cloneDab(grid: TileGrid, o: CloneOptions): Rect4 | null {
   return touched ? { x: b.x0, y: b.y0, w: bw, h: bh } : null;
 }
 
+interface RedEyeWasmEngine {
+  red_eye(x: number, y: number, radius: number, hardness: number, darken: number): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+function redEyeWithWasm(grid: TileGrid, o: RedEyeOptions): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: { from_project_json(json: string): RedEyeWasmEngine } }
+    | undefined;
+  if (!mod) return false;
+  let engine: RedEyeWasmEngine | null = null;
+  try {
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Red Eye");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "redeye"));
+    engine = mod.Engine.from_project_json(json);
+    if (!engine.red_eye(o.x, o.y, o.radius, o.hardness, o.darken)) return false;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("redeye"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return false;
+    const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+    out.grid.readRect(0, 0, grid.width, grid.height, buf);
+    grid.writeRect(0, 0, grid.width, grid.height, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 export interface RedEyeOptions extends RetouchDab {
   /** 0..1 how far the pupil is darkened */
   darken: number;
@@ -336,6 +567,9 @@ export interface RedEyeOptions extends RetouchDab {
 export function redEyeDab(grid: TileGrid, o: RedEyeOptions): Rect4 | null {
   const b = dabBounds(grid, o);
   if (!b) return null;
+  if (!o.clip && !o.mask && redEyeWithWasm(grid, o)) {
+    return { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 };
+  }
   let touched = false;
   grid.forEachTileInRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, (tile, cx, cy, cw, ch, bx, by) => {
 

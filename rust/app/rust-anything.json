@@ -1,0 +1,28 @@
+{
+  "schema": "rust-anything/front-door@1",
+  "name": "guazzo",
+  "commands": [
+    "blend",
+    "scenario"
+  ],
+  "units": [
+    {
+      "name": "blend",
+      "crate": "blend-rs",
+      "path": "../blend-rs",
+      "commands": [
+        "blend"
+      ],
+      "switch": "RUST_ANYTHING_UNIT_BLEND"
+    },
+    {
+      "name": "scenario",
+      "crate": "scenario-rs",
+      "path": "../scenario-rs",
+      "commands": [
+        "scenario"
+      ],
+      "switch": "RUST_ANYTHING_UNIT_SCENARIO"
+    }
+  ]
+}

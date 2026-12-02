@@ -1,0 +1,54 @@
+{
+  "name": "mask-dab",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        210,
+        30,
+        30,
+        255
+      ]
+    },
+    {
+      "op": "mask_dab",
+      "index": 1,
+      "x": 4.5,
+      "y": 3.5,
+      "radius": 3,
+      "hardness": 0.5,
+      "alpha": 0.8,
+      "value": 0
+    },
+    {
+      "op": "mask_dab",
+      "index": 1,
+      "x": 6.5,
+      "y": 5.5,
+      "radius": 2,
+      "hardness": 0.75,
+      "alpha": 0.6,
+      "value": 255
+    },
+    {
+      "op": "mask_apply",
+      "index": 1
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

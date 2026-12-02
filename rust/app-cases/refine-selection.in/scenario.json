@@ -1,0 +1,43 @@
+{
+  "name": "refine-selection",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill_plane",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "color": {
+        "r": 200,
+        "g": 30,
+        "b": 40,
+        "a": 255
+      }
+    },
+    {
+      "op": "select_rect",
+      "x": 2,
+      "y": 1,
+      "width": 6,
+      "height": 5
+    },
+    {
+      "op": "refine",
+      "radius": 4,
+      "feather": 1
+    },
+    {
+      "op": "erase_selection"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

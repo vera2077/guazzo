@@ -1,0 +1,5 @@
+GuazzoEngineCases v1 perspective-crop
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"fill","x":1,"y":1,"width":10,"height":7,"rgba":[200,30,40,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=98b57e655542356055d209dd4a62e33909d1c09a51903c5f35e3dd06374031b8 history=["Fill"]
+002 {"op":"perspective","quad":[[1,1],[11,1],[11,8],[1,8]],"width":16,"height":12} size=16x12 layers=0:Background:pixel:1:0:normal active=0 hash=4a2bd0bb4c66efe9a80203d08560e1612e946cd933ef241226918e8b5c63374d history=[]
+003 {"op":"undo"} size=16x12 layers=0:Background:pixel:1:0:normal active=0 hash=4a2bd0bb4c66efe9a80203d08560e1612e946cd933ef241226918e8b5c63374d history=[]

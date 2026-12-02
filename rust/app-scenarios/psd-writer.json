@@ -1,0 +1,30 @@
+{
+  "name": "psd-writer",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 2,
+      "y": 2,
+      "width": 6,
+      "height": 4,
+      "rgba": [
+        210,
+        40,
+        30,
+        255
+      ]
+    },
+    {
+      "op": "psd_roundtrip"
+    }
+  ]
+}

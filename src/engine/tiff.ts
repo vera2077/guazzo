@@ -205,8 +205,30 @@ function undoPredictor(bytes: Uint8Array, width: number, rows: number, samples: 
   }
 }
 
+interface TiffWasmModule { decode_tiff_wasm?: (bytes: Uint8Array) => string | null | undefined; }
+
+/** Route TIFF decoding through the preloaded Rust WASM module when available. */
+export function decodeTiffWithWasm(buffer: Uint8Array): TiffImage | undefined {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as TiffWasmModule | undefined;
+  if (!mod || typeof mod.decode_tiff_wasm !== "function") return undefined;
+  try {
+    const json = mod.decode_tiff_wasm(buffer);
+    if (!json) return undefined;
+    const parsed = JSON.parse(json) as { width: number; height: number; data: string };
+    if (!Number.isFinite(parsed.width) || !Number.isFinite(parsed.height)) return undefined;
+    const binary = atob(parsed.data);
+    const data = new Uint8ClampedArray(parsed.width * parsed.height * 4);
+    for (let i = 0; i < data.length; i++) data[i] = binary.charCodeAt(i);
+    return { width: parsed.width, height: parsed.height, data };
+  } catch {
+    return undefined;
+  }
+}
+
 /** Decode a baseline TIFF buffer to RGBA. Throws on unsupported variants. */
 export function decodeTiff(buffer: Uint8Array): TiffImage {
+  const routed = decodeTiffWithWasm(buffer);
+  if (routed !== undefined) return routed;
   if (buffer.length < 8) throw new Error("tiff: file is too small");
   const v = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
   const b0 = buffer[0]!, b1 = buffer[1]!;

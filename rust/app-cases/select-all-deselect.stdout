@@ -1,0 +1,11 @@
+GuazzoEngineCases v1 select-all-deselect
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[210,30,30,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill"]
+003 {"op":"select_all"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill"]
+004 {"op":"erase_selection"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer","Fill","Delete"]
+005 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill","Delete"]
+006 {"op":"deselect"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill","Delete"]
+007 {"op":"select_rect","x":2,"y":2,"width":4,"height":4} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill","Delete"]
+008 {"op":"erase_selection"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=0185e65ea541058d5d7faafcbc1880131600cd93571b5b6697ec2f875310c4e2 history=["Add Layer","Fill","Delete"]
+009 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill","Delete"]

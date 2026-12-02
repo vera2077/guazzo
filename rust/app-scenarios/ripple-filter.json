@@ -1,0 +1,52 @@
+{
+  "steps": [
+    {
+      "op": "new",
+      "width": 24,
+      "height": 18
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 18,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "fill",
+      "x": 12,
+      "y": 9,
+      "width": 4,
+      "height": 4,
+      "rgba": [
+        30,
+        90,
+        210,
+        255
+      ]
+    },
+    {
+      "op": "ripplefilter",
+      "x": 1,
+      "y": 1,
+      "w": 22,
+      "h": 16,
+      "amount": 10,
+      "wavelength": 30,
+      "phase": 0
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

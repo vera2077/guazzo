@@ -1,0 +1,8 @@
+GuazzoEngineCases v1 geometry-and-trim
+000 {"op":"new","width":12,"height":10} size=12x10 layers=0:Background:pixel:1:0:normal active=0 hash=bf9b62d4418d862aa0826a28a846948151da66b8042967382ca6bfd6d7d1cdb2 history=[]
+001 {"op":"fill","index":0,"x":2,"y":2,"width":6,"height":4,"rgba":[220,20,20,255]} size=12x10 layers=0:Background:pixel:1:0:normal active=0 hash=30bbe5984014feb1d61b84aa4213e63ed847f3226515581fbb0692f8732a40d3 history=["Fill"]
+002 {"op":"rotate","turns":1} size=10x12 layers=0:Background:pixel:1:0:normal active=0 hash=c8edb7a760b2e21bf12f27d0056e95eeae04d1d7ff34eee622c2e66daa8fb186 history=[]
+003 {"op":"flip","axis":"vertical"} size=10x12 layers=0:Background:pixel:1:0:normal active=0 hash=3f2db0b44bd8af4ea218731aff2aae9f393561d37a2abb2ee2071c99776fa9ef history=[]
+004 {"op":"canvas","width":16,"height":14,"ax":0.5,"ay":0.5} size=16x14 layers=0:Background:pixel:1:0:normal active=0 hash=877ad4dd653bef6d0d8e2527e236ed45e9e0a222613d43e32d0a5c3b6f21754a history=[]
+005 {"op":"crop","x":1,"y":1,"width":9,"height":8} size=9x8 layers=0:Background:pixel:1:0:normal active=0 hash=9746e738ae513e0dffe684b9572dc61e1c2097925bd6fec4c16ad43cbddb8093 history=[]
+006 {"op":"trim","tolerance":8} size=7x8 layers=0:Background:pixel:1:0:normal active=0 hash=87dfa9cf5e47793c47481b929dba2c8aee474c52233a42874b6af62e51135d82 history=[]

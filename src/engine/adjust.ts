@@ -8,6 +8,8 @@
 
 import { TILE, type TileGrid } from "./tile.ts";
 import type { PixelMask } from "./mask.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 
 export type AdjustmentKind =
   | "brightness"
@@ -151,12 +153,112 @@ function adjustPixel(d: Uint8ClampedArray, i: number, kind: AdjustmentKind, amou
  * A selection mask blends each pixel between original and adjusted by its
  * value (255 = fully adjusted, 0 = untouched).
  */
+type WasmAdjustKind = "invert" | "posterize" | "threshold" | "grayscale";
+interface AdjustWasmEngine {
+  adjust(x: number, y: number, w: number, h: number, kind: string, amount: number): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+function adjustWithWasm(
+  grid: TileGrid,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  kind: WasmAdjustKind,
+  amount: number,
+): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: { from_project_json(json: string): AdjustWasmEngine } }
+    | undefined;
+  if (!mod) return false;
+  const doc = new Document(grid.width, grid.height);
+  const layer = doc.addLayer("Adjust");
+  layer.grid = grid;
+  const json = JSON.stringify(serializeProject(doc, "adjust"));
+  let engine: AdjustWasmEngine | undefined;
+  try {
+    engine = mod.Engine.from_project_json(json);
+    if (!engine.adjust(x, y, w, h, kind, amount)) return false;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("adjust"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return false;
+    const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+    out.grid.readRect(0, 0, grid.width, grid.height, buf);
+    grid.writeRect(0, 0, grid.width, grid.height, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    engine?.free();
+  }
+}
+
+type SimpleAdjustKind = "brightness" | "contrast" | "saturation" | "hue";
+interface SimpleAdjustWasmEngine {
+  simple_adjust(x: number, y: number, w: number, h: number, kind: string, amount: number): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+const SIMPLE_ADJUST_KINDS = new Set<AdjustmentKind>([
+  "brightness",
+  "contrast",
+  "saturation",
+  "hue",
+]);
+function simpleAdjustWithWasm(
+  grid: TileGrid,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  kind: SimpleAdjustKind,
+  amount: number,
+): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: { from_project_json(json: string): SimpleAdjustWasmEngine } }
+    | undefined;
+  if (!mod) return false;
+  const doc = new Document(grid.width, grid.height);
+  const layer = doc.addLayer("Adjust");
+  layer.grid = grid;
+  const json = JSON.stringify(serializeProject(doc, "adjust"));
+  let engine: SimpleAdjustWasmEngine | undefined;
+  try {
+    engine = mod.Engine.from_project_json(json);
+    if (!engine.simple_adjust(x, y, w, h, kind, amount)) return false;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("adjust"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return false;
+    const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+    out.grid.readRect(0, 0, grid.width, grid.height, buf);
+    grid.writeRect(0, 0, grid.width, grid.height, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    engine?.free();
+  }
+}
+
 export function applyAdjustment(
   grid: TileGrid,
   x: number, y: number, w: number, h: number,
   adj: Adjustment,
   mask?: PixelMask,
 ): void {
+  if (
+    !mask &&
+    Number.isInteger(x) && Number.isInteger(y) && Number.isInteger(w) && Number.isInteger(h) &&
+    SIMPLE_ADJUST_KINDS.has(adj.kind) &&
+    simpleAdjustWithWasm(grid, x, y, w, h, adj.kind as SimpleAdjustKind, adj.amount)
+  ) return;
+  if (
+    !mask &&
+    Number.isInteger(x) && Number.isInteger(y) && Number.isInteger(w) && Number.isInteger(h) &&
+    (adj.kind === "invert" || adj.kind === "posterize" || adj.kind === "threshold" || adj.kind === "grayscale") &&
+    adjustWithWasm(grid, x, y, w, h, adj.kind, adj.amount)
+  ) return;
   grid.forEachTileInRect(x, y, w, h, (t, cx, cy, cw, ch, bx, by) => {
     const d = t.data;
     for (let yy = 0; yy < ch; yy++) {

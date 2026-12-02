@@ -16,11 +16,47 @@ import type { Document, Layer } from "../engine/document.ts";
 import type { HistoryEntry, LayerSpot } from "../engine/history.ts";
 import { layerAddCommand, layerMoveCommand } from "../engine/history.ts";
 import type { FlatCache } from "./flatcache.ts";
+import { deserializeProject, serializeProject } from "../engine/io.ts";
+
+interface OpacityWasmEngine {
+  set_layer_opacity(id: number, opacity: number, label: string): void;
+  project_json(name: string): string;
+  free?(): void;
+}
+
+function setLayerOpacityWithWasm(layer: Layer, doc: Document, opacity: number, label: string): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine?: { from_project_json(json: string): OpacityWasmEngine } }
+    | undefined;
+  if (!mod || !mod.Engine) return false;
+  let engine: OpacityWasmEngine | null = null;
+  try {
+    const json = JSON.stringify(serializeProject(doc, "opacity"));
+    engine = mod.Engine.from_project_json(json);
+    engine.set_layer_opacity(layer.id, opacity, label);
+    const loaded = deserializeProject(JSON.parse(engine.project_json("opacity"))).doc;
+    const updated = loaded.allLayers().find((candidate) => candidate.id === layer.id);
+    if (!updated) return false;
+    layer.opacity = updated.opacity;
+    return true;
+  } catch {
+    return false;
+  } finally {
+    engine?.free?.();
+  }
+}
 
 /** clamp a percentage and apply it; false when the value did not change */
 export function setLayerOpacity(layer: Layer, percent: number, doc: Document, cache: FlatCache): boolean {
-  const next = Math.max(0, Math.min(100, Math.round(percent))) / 100;
+  const v = Math.max(0, Math.min(100, Math.round(percent)));
+  const next = v / 100;
   if (next === layer.opacity) return false;
+  const label = "Opacity " + v + "% " + layer.name;
+  if (setLayerOpacityWithWasm(layer, doc, next, label)) {
+    doc.revision++;
+    cache.invalidate();
+    return true;
+  }
   layer.opacity = next;
   doc.revision++;
   cache.invalidate();

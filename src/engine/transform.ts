@@ -7,7 +7,8 @@
  */
 import { TILE, TileGrid } from "./tile.ts";
 import { emptySample, samplePremul, straightRGB } from "./sample.ts";
-import type { Layer } from "./document.ts";
+import { Document, type Layer } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 import { recipeAfterTransform } from "./textmap.ts";
 
 export interface TransformSpec {
@@ -36,7 +37,44 @@ export function gridBBox(grid: TileGrid): { x: number; y: number; w: number; h: 
  * clear the original bbox, then write the resampled result. A mask must
  * follow its layer or a rotated layer "loses" its mask coverage.
  */
+interface TransformWasmEngine {
+  transform(specJson: string): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+interface TransformWasmModule {
+  Engine: { from_project_json(json: string): TransformWasmEngine };
+}
+
+function transformLayerWithWasm(layer: Layer, s: TransformSpec): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as TransformWasmModule | undefined;
+  if (!mod || typeof mod.Engine?.from_project_json !== "function") return false;
+  // Rust transforms a mask around its own bbox; TypeScript follows the pixel
+  // bbox and hides vacated mask tiles. Keep those cases on the TS path.
+  if (layer.mask || layer.textData) return false;
+  let engine: TransformWasmEngine | undefined;
+  try {
+    const doc = new Document(layer.grid.width, layer.grid.height);
+    const temp = doc.addLayer("Transform");
+    temp.grid = layer.grid;
+    engine = mod.Engine.from_project_json(JSON.stringify(serializeProject(doc, "transform")));
+    if (!engine.transform(JSON.stringify(s))) return false;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("transform"))).doc.allLayers()[0];
+    if (!loaded) return false;
+    const w = layer.grid.width, h = layer.grid.height;
+    const buf = new Uint8ClampedArray(w * h * 4);
+    loaded.grid.readRect(0, 0, w, h, buf);
+    layer.grid.writeRect(0, 0, w, h, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 export function transformLayer(layer: Layer, s: TransformSpec): void {
+  if (transformLayerWithWasm(layer, s)) return;
   const bb = gridBBox(layer.grid);
   transformGrid(layer.grid, s);
   if (layer.mask) {
@@ -107,6 +145,16 @@ export function transformGrid(
   }
 
   const dw = dx1 - dx0, dh = dy1 - dy0;
+  // writeRect materialises every tile the destination rect touches but writes
+  // only the rect itself: the padding around an unaligned rect stays zero.
+  // Zero is neutral for pixels and reveal masks, but it means "revealed" in a
+  // hide mask and it keeps content-free destination tiles from ever being
+  // released (code-r41). Paint the whole tile band with the same neutral as
+  // the erased footprint first, then overwrite it with the sampled rect.
+  const bandX = Math.floor(dx0 / TILE) * TILE, bandY = Math.floor(dy0 / TILE) * TILE;
+  const bandW = Math.ceil((dx0 + dw) / TILE) * TILE - bandX;
+  const bandH = Math.ceil((dy0 + dh) / TILE) * TILE - bandY;
+  grid.fillRect(bandX, bandY, bandW, bandH, [empty, empty, empty, empty === 0 ? 0 : 255]);
   const out = new Uint8ClampedArray(dw * dh * 4);
   const smp = emptySample();
   const rgb3 = new Float32Array(3);
@@ -128,8 +176,8 @@ export function transformGrid(
         out[o] = rgb3[0]!;
         out[o + 1] = rgb3[1]!;
         out[o + 2] = rgb3[2]!;
+        out[o + 3] = smp.a * 255;
       }
-      out[o + 3] = smp.a * 255;
     }
   }
   grid.writeRect(dx0, dy0, dw, dh, out);

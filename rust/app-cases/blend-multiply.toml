@@ -1,0 +1,4 @@
+bin.name = "guazzo"
+args = ["blend", "multiply", "[200,100,50,255]", "[100,100,100,255]"]
+status.code = 0
+fs.sandbox = true

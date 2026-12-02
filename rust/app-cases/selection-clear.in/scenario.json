@@ -1,0 +1,36 @@
+{
+  "name": "selection-clear",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "select_rect",
+      "x": 3,
+      "y": 2,
+      "width": 5,
+      "height": 4
+    },
+    {
+      "op": "erase_selection"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

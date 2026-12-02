@@ -1,0 +1,33 @@
+{
+  "name": "move-pixels",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill_plane",
+      "rect": {
+        "x": 2,
+        "y": 2,
+        "w": 5,
+        "h": 4
+      },
+      "color": {
+        "r": 200,
+        "g": 30,
+        "b": 40,
+        "a": 255
+      }
+    },
+    {
+      "op": "move_pixels",
+      "dx": 2,
+      "dy": 1
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

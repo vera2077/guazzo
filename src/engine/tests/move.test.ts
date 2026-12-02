@@ -14,6 +14,7 @@ import { snapshotGrid, applyLayerMove } from "../move.ts";
 import { cropDocument } from "../resize.ts";
 import { SelectionMask } from "../mask.ts";
 import { captureTiles, snapshotCommand } from "../history.ts";
+import { transformGrid } from "../transform.ts";
 
 const px = (g: TileGrid, x: number, y: number): number[] => {
   const b = new Uint8ClampedArray(4);
@@ -243,6 +244,31 @@ test("the union window is smaller than one tile when the content is", () => {
     const got = new Uint8ClampedArray(W * H * 4);
     grid2.readRect(0, 0, W, H, got);
     assert.equal(firstDiff(got, reference(dx, dy)), -1, `offset ${dx},${dy} differs`);
+  }
+});
+
+test("a mask move over a 700px grid releases the swept destination tiles (code-r41)", () => {
+  // A Move translates the mask with the pixels in one transformGrid() call.
+  // fillRect + writeRect allocate every tile in the swept union, so without a
+  // release the mask grows by a few tiles per move toward MAX_PROJECT_TILES
+  // and the next gridBBox pivots on empty space.
+  for (const hideMask of [false, true] as const) {
+    const label = hideMask ? "hide mask (empty=255)" : "reveal mask (empty=0)";
+    const mask = new TileGrid(700, 700); // 3 tiles across: 700 = 2×256 + 188
+    const empty = hideMask ? 255 : 0;
+    // One allocated tile of the polarity's neutral, plus one pixel of the
+    // non-empty polarity (maskAt stores 255 − coverage in RGB, alpha 255).
+    mask.fillRect(0, 0, 256, 256, [empty, empty, empty, empty === 0 ? 0 : 255]);
+    const ink = empty === 255 ? [0, 0, 0, 255] : [255, 255, 255, 255];
+    put(mask, 100, 100, ink);
+    assert.equal(mask.allocated, 1, `${label}: one seeded tile`);
+
+    transformGrid(mask, { angleDeg: 0, scaleX: 1, scaleY: 1, dx: 256, dy: 256 }, { empty });
+
+    assert.equal(mask.allocated, 1, `${label}: only the tile holding the moved pixel stays allocated`);
+    assert.equal(mask.tile(0, 0, false), undefined, `${label}: the vacated tile is released`);
+    assert.ok(mask.tile(1, 1, false), `${label}: the destination tile with the moved pixel stays`);
+    assert.deepEqual(px(mask, 356, 356), ink, `${label}: the mask content moved with the pixels`);
   }
 });
 

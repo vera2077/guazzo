@@ -1,0 +1,6 @@
+{
+  "name": "blank-document",
+  "steps": [
+    {"op":"new","width":8,"height":8}
+  ]
+}

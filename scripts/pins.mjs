@@ -60,8 +60,8 @@ const mainSrc = read("src/main.ts");
 const conf = read("src-tauri/tauri.conf.json");
 /** Measured at 78a1afe (R5 baseline): 98 of 272 top-level functions. */
 // +1 for the WASM Merge Down window: mergeDown wrapper + adapter import.
-// +1 for the WASM Merge Down window: mergeDown wrapper + adapter import.
-const COUPLING_BASELINE = 87;
+// +1 for the WASM Rotate/Flip window, +1 for Image/Canvas Size, +1 for group authoring, +1 for layer raise/lower.
+const COUPLING_BASELINE = 91;
 
 const caps = read("src-tauri/capabilities/default.json");
 const rust = read("src-tauri/src/main.rs");

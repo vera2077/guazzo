@@ -1,0 +1,44 @@
+{
+  "name": "merge-down",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "ref": 0,
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 2,
+      "y": 2,
+      "width": 6,
+      "height": 4,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "merge_down"
+    },
+    {
+      "op": "fill",
+      "x": 4,
+      "y": 3,
+      "width": 3,
+      "height": 2,
+      "rgba": [
+        30,
+        90,
+        210,
+        255
+      ]
+    }
+  ]
+}

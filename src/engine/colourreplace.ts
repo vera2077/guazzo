@@ -10,6 +10,8 @@
  */
 
 import { TILE, type TileGrid } from "./tile.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 import type { BgTarget } from "./bgerase.ts";
 import type { PixelMask } from "./mask.ts";
 
@@ -31,6 +33,44 @@ export interface ReplaceColourOptions {
 
 const luma = (r: number, g: number, b: number): number => 0.299 * r + 0.587 * g + 0.114 * b;
 
+interface ColourReplaceWasmEngine {
+  colour_replace(
+    x: number, y: number, radius: number, hardness: number,
+    target: number[], colour: number[], tolerance: number,
+  ): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+/** Route an unmasked dab through the Rust engine; any problem falls back to TypeScript. */
+function replaceColourWithWasm(grid: TileGrid, x: number, y: number, o: ReplaceColourOptions): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine?: { from_project_json(json: string): ColourReplaceWasmEngine } }
+    | undefined;
+  if (!mod?.Engine) return false;
+  let engine: ColourReplaceWasmEngine | null = null;
+  try {
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Replace");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "replace"));
+    engine = mod.Engine.from_project_json(json);
+    if (!engine.colour_replace(x, y, o.radius, o.hardness, [...o.target], [...o.colour], o.tolerance)) return false;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("replace"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return false;
+    const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+    out.grid.readRect(0, 0, grid.width, grid.height, buf);
+    grid.writeRect(0, 0, grid.width, grid.height, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    engine?.free();
+  }
+}
+
+
 /**
  * Replace the target colour under one dab, keeping each pixel's luminosity.
  * Returns the touched rect, or null when nothing matched.
@@ -41,6 +81,15 @@ export function replaceColourDab(
   y: number,
   o: ReplaceColourOptions,
 ): { x: number; y: number; w: number; h: number } | null {
+  if (!o.clip && !o.mask && replaceColourWithWasm(grid, x, y, o)) {
+    const r = Math.max(1, o.radius);
+    const x0 = Math.max(0, Math.floor(x - r));
+    const y0 = Math.max(0, Math.floor(y - r));
+    const x1 = Math.min(grid.width - 1, Math.ceil(x + r));
+    const y1 = Math.min(grid.height - 1, Math.ceil(y + r));
+    if (x1 < x0 || y1 < y0) return null;
+    return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
   const r = Math.max(1, o.radius);
   const x0 = Math.max(0, Math.floor(x - r));
   const y0 = Math.max(0, Math.floor(y - r));

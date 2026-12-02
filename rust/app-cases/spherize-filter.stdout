@@ -1,0 +1,8 @@
+GuazzoEngineCases v1 scenario
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[200,30,40,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=e76d9aa46499880cee60fe97f0e9ebb108084e3976d13656a886888f235a276a history=["Add Layer","Fill"]
+003 {"op":"fill","x":6,"y":4,"width":2,"height":2,"rgba":[30,90,210,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=e9586621435aa7c43bc599984620433061361698d34c71acc848d1b445a5cc3f history=["Add Layer","Fill","Fill"]
+004 {"op":"spherizefilter","x":1,"y":1,"w":10,"h":7,"amount":50,"mode":"spherize"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=e76d9aa46499880cee60fe97f0e9ebb108084e3976d13656a886888f235a276a history=["Add Layer","Fill","Fill","Spherize"]
+005 {"op":"spherizefilter","x":1,"y":1,"w":10,"h":7,"amount":40,"mode":"pinch"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=e76d9aa46499880cee60fe97f0e9ebb108084e3976d13656a886888f235a276a history=["Add Layer","Fill","Fill","Spherize","Pinch"]
+006 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=e76d9aa46499880cee60fe97f0e9ebb108084e3976d13656a886888f235a276a history=["Add Layer","Fill","Fill","Spherize","Pinch"]

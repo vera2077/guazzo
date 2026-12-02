@@ -1,0 +1,40 @@
+{
+  "name": "selection-contract",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "select_rect",
+      "x": 2,
+      "y": 1,
+      "width": 8,
+      "height": 7
+    },
+    {
+      "op": "contractselection",
+      "radius": 2
+    },
+    {
+      "op": "erase_selection"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

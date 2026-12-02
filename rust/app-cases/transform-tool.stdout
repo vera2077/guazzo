@@ -1,0 +1,6 @@
+GuazzoEngineCases v1 transform-tool
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":2,"y":2,"width":6,"height":4,"rgba":[200,30,40,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=991a0402b3e821fc7d813cca755c0427fd269f8672db3b822f3a2138c4495d6b history=["Add Layer","Fill"]
+003 {"op":"transform","angleDeg":0,"scaleX":1.5,"scaleY":1.5,"dx":1,"dy":1} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=906faf8221a907e675907dfb08d3806c500b3dbe1f1ccd4326d7134fe51a7587 history=["Add Layer","Fill","Transform"]
+004 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=991a0402b3e821fc7d813cca755c0427fd269f8672db3b822f3a2138c4495d6b history=["Add Layer","Fill","Transform"]

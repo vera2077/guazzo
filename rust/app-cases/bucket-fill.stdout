@@ -1,0 +1,5 @@
+GuazzoEngineCases v1 bucket-fill
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"fill","x":2,"y":2,"width":6,"height":5,"rgba":[210,30,30,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=84218b350983c25c7afde1ca837f8dc1cb173bfdac9d8b2b374ccbde6ed0dc5b history=["Fill"]
+002 {"op":"flood","x":4,"y":4,"color":[30,90,210,255],"tolerance":0,"contiguous":true} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=cc0bb62972cb3044999f783c39b94deabe1cb42ecaa67ea298e2c19a84f1ee1f history=["Fill","Paint Bucket"]
+003 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=84218b350983c25c7afde1ca837f8dc1cb173bfdac9d8b2b374ccbde6ed0dc5b history=["Fill","Paint Bucket"]

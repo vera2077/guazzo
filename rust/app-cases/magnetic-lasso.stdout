@@ -1,0 +1,7 @@
+GuazzoEngineCases v1 magnetic-lasso
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[200,30,40,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=e76d9aa46499880cee60fe97f0e9ebb108084e3976d13656a886888f235a276a history=["Fill"]
+002 {"op":"fill","x":0,"y":0,"width":6,"height":9,"rgba":[30,90,210,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=18f1e12effcfb3d94380a5b5d600978252f7a9972088d8f04386a4b83b8e15ba history=["Fill","Fill"]
+003 {"op":"magnetic","points":[[4,2],[8,2],[8,7],[4,7]],"radius":3,"winding":"evenodd"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=18f1e12effcfb3d94380a5b5d600978252f7a9972088d8f04386a4b83b8e15ba history=["Fill","Fill"]
+004 {"op":"erase_selection"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=0406c9ef9da05cf372e185e7ef87312824281b485adf3bb58b9f0eec9a17a4e2 history=["Fill","Fill","Delete"]
+005 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=18f1e12effcfb3d94380a5b5d600978252f7a9972088d8f04386a4b83b8e15ba history=["Fill","Fill","Delete"]

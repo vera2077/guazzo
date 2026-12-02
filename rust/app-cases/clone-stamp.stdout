@@ -1,0 +1,6 @@
+GuazzoEngineCases v1 clone-stamp
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[120,120,120,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=b14843ef73ba07800c1f5578b17325b3653e6ccf346a520b320482a6c91c4a75 history=["Fill"]
+002 {"op":"fill","x":4,"y":2,"width":4,"height":4,"rgba":[200,30,40,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=547ad2d03ad245f96e2473dddb1750201e53fc99eba6b48dd84182b534b59e2c history=["Fill","Fill"]
+003 {"op":"clone","x":6,"y":4,"radius":3,"hardness":1,"offsetX":-2,"offsetY":-1,"alpha":0.85} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=dce690c4fed3cf9396894681ac8aed3ca75b2458abcde7c33539ac02528642d8 history=["Fill","Fill","Clone"]
+004 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=547ad2d03ad245f96e2473dddb1750201e53fc99eba6b48dd84182b534b59e2c history=["Fill","Fill","Clone"]

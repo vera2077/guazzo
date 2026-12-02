@@ -1,0 +1,85 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "C:\\Users\\melodi\\Documents\\deepseek-harness\\default-workspace\\app",
+  "unit": "src/engine/blend.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "blend-rs",
+  "exports": [
+    {
+      "name": "clamp01",
+      "file": "src/engine/blend.ts",
+      "line": 24,
+      "params": [
+        {
+          "name": "v",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "blendPixel",
+      "file": "src/engine/blend.ts",
+      "line": 188,
+      "params": [
+        {
+          "name": "mode",
+          "ts_type": "(typeof BLEND_MODES)[number]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "src",
+          "ts_type": "readonly number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "dst",
+          "ts_type": "readonly number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "[number, number, number, number]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "compositePixel",
+      "file": "src/engine/blend.ts",
+      "line": 110,
+      "reason": "mutates the caller out buffer; native core API writes &mut [u8]"
+    },
+    {
+      "name": "overNormal",
+      "file": "src/engine/blend.ts",
+      "line": 210,
+      "reason": "mutates the caller out buffer; native core API writes &mut [u8]"
+    }
+  ]
+}

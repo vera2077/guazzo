@@ -1,0 +1,5 @@
+GuazzoEngineCases v1 dodge-burn
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[120,120,120,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=b14843ef73ba07800c1f5578b17325b3653e6ccf346a520b320482a6c91c4a75 history=["Fill"]
+002 {"op":"dodgeburn","x":6,"y":4,"radius":3,"hardness":1,"amount":0.8,"mode":"dodge","range":"midtones"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=5fc92b8d199a0b18ec7ab715074e38afe43dc350f551f2801e1505f26ca5a69f history=["Fill","Dodge / Burn"]
+003 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=b14843ef73ba07800c1f5578b17325b3653e6ccf346a520b320482a6c91c4a75 history=["Fill","Dodge / Burn"]

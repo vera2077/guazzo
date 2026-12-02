@@ -1,0 +1,36 @@
+{
+  "name": "sponge-tool",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        60,
+        60,
+        255
+      ]
+    },
+    {
+      "op": "sponge",
+      "x": 6,
+      "y": 4,
+      "radius": 3,
+      "hardness": 1,
+      "amount": 0.8,
+      "mode": "desaturate",
+      "vibrance": false
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

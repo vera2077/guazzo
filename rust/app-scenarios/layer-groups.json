@@ -1,0 +1,44 @@
+{
+  "name": "layer-groups",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        210,
+        30,
+        30,
+        255
+      ]
+    },
+    {
+      "op": "new_group_above",
+      "index": 1,
+      "name": "Group 1"
+    },
+    {
+      "op": "undo"
+    },
+    {
+      "op": "group_layer",
+      "index": 1,
+      "name": "Group 1"
+    },
+    {
+      "op": "ungroup",
+      "index": 1
+    }
+  ]
+}

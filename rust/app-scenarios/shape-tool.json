@@ -1,0 +1,29 @@
+{
+  "name": "shape-tool",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "shape",
+      "spec": {
+        "kind": "rectangle",
+        "x0": 1,
+        "y0": 1,
+        "x1": 10,
+        "y1": 7,
+        "fill": [
+          30,
+          90,
+          210
+        ],
+        "fillAlpha": 1
+      }
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

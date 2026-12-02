@@ -1,0 +1,6 @@
+GuazzoEngineCases v1 layer-effects
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":3,"y":2,"width":6,"height":5,"rgba":[30,90,210,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=c101f376cb5e5b409e6b83178f437dac90a3678a298bff657c00ce255c3fa7ad history=["Add Layer","Fill"]
+003 {"op":"effects_set","index":1,"effects":{"dropShadow":[{"enabled":true,"color":{"r":0,"g":0,"b":0},"opacity":1,"angle":90,"distance":3,"size":1}]}} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=740d8ea01120fe44403b96ec7de4635ee0d4ad4776e19766c6ae1338c8a2d611 history=["Add Layer","Fill","Layer Style Art"]
+004 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=c101f376cb5e5b409e6b83178f437dac90a3678a298bff657c00ce255c3fa7ad history=["Add Layer","Fill","Layer Style Art"]

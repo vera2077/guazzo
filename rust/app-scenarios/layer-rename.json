@@ -1,0 +1,40 @@
+{
+  "name": "layer-rename",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        210,
+        30,
+        30,
+        255
+      ]
+    },
+    {
+      "op": "rename",
+      "index": 1,
+      "name": "Artwork"
+    },
+    {
+      "op": "undo"
+    },
+    {
+      "op": "rename",
+      "index": 0,
+      "name": "Backdrop"
+    }
+  ]
+}

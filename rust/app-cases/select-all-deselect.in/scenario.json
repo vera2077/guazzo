@@ -1,0 +1,52 @@
+{
+  "name": "select-all-deselect",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        210,
+        30,
+        30,
+        255
+      ]
+    },
+    {
+      "op": "select_all"
+    },
+    {
+      "op": "erase_selection"
+    },
+    {
+      "op": "undo"
+    },
+    {
+      "op": "deselect"
+    },
+    {
+      "op": "select_rect",
+      "x": 2,
+      "y": 2,
+      "width": 4,
+      "height": 4
+    },
+    {
+      "op": "erase_selection"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

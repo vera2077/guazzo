@@ -9,6 +9,272 @@
 
 import { SelectionMask } from "./mask.ts";
 
+interface ContractWasmEngine {
+  set_selection_alpha(alpha: Uint8Array): void;
+  contract_selection(radius: number): void;
+  expand_selection(radius: number): void;
+  grow_selection(pixels: Uint8Array, tolerance: number): void;
+  similar_selection(pixels: Uint8Array, tolerance: number): void;
+  colour_range_selection(pixels: Uint8Array, colour: Uint8Array, fuzziness: number): void;
+  feather_selection(radius: number): void;
+  border_selection(width: number): void;
+  smooth_selection(radius: number): void;
+  selection_alpha(): Uint8Array;
+  free(): void;
+}
+
+function contractWithWasm(m: SelectionMask, radius: number): SelectionMask | null {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (w: number, h: number) => ContractWasmEngine }
+    | undefined;
+  if (!mod) return null;
+  let engine: ContractWasmEngine | null = null;
+  try {
+    engine = new mod.Engine(m.width, m.height);
+    const alpha = new Uint8Array(m.width * m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) alpha[y * m.width + x] = m.alphaAt(x, y);
+    }
+    engine.set_selection_alpha(alpha);
+    engine.contract_selection(radius);
+    const outAlpha = engine.selection_alpha();
+    const out = new SelectionMask(m.width, m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) {
+        const a = outAlpha[y * m.width + x] ?? 0;
+        if (a !== 0) out.setAlpha(x, y, a);
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  } finally {
+    engine?.free();
+  }
+}
+
+function smoothWithWasm(m: SelectionMask, radius: number): SelectionMask | null {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (w: number, h: number) => ContractWasmEngine }
+    | undefined;
+  if (!mod) return null;
+  let engine: ContractWasmEngine | null = null;
+  try {
+    engine = new mod.Engine(m.width, m.height);
+    const alpha = new Uint8Array(m.width * m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) alpha[y * m.width + x] = m.alphaAt(x, y);
+    }
+    engine.set_selection_alpha(alpha);
+    engine.smooth_selection(radius);
+    const outAlpha = engine.selection_alpha();
+    const out = new SelectionMask(m.width, m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) {
+        const a = outAlpha[y * m.width + x] ?? 0;
+        if (a !== 0) out.setAlpha(x, y, a);
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  } finally {
+    engine?.free();
+  }
+}
+
+function borderWithWasm(m: SelectionMask, width: number): SelectionMask | null {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (w: number, h: number) => ContractWasmEngine }
+    | undefined;
+  if (!mod) return null;
+  let engine: ContractWasmEngine | null = null;
+  try {
+    engine = new mod.Engine(m.width, m.height);
+    const alpha = new Uint8Array(m.width * m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) alpha[y * m.width + x] = m.alphaAt(x, y);
+    }
+    engine.set_selection_alpha(alpha);
+    engine.border_selection(width);
+    const outAlpha = engine.selection_alpha();
+    const out = new SelectionMask(m.width, m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) {
+        const a = outAlpha[y * m.width + x] ?? 0;
+        if (a !== 0) out.setAlpha(x, y, a);
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  } finally {
+    engine?.free();
+  }
+}
+
+function featherWithWasm(m: SelectionMask, radius: number): SelectionMask | null {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (w: number, h: number) => ContractWasmEngine }
+    | undefined;
+  if (!mod) return null;
+  let engine: ContractWasmEngine | null = null;
+  try {
+    engine = new mod.Engine(m.width, m.height);
+    const alpha = new Uint8Array(m.width * m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) alpha[y * m.width + x] = m.alphaAt(x, y);
+    }
+    engine.set_selection_alpha(alpha);
+    engine.feather_selection(radius);
+    const outAlpha = engine.selection_alpha();
+    const out = new SelectionMask(m.width, m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) {
+        const a = outAlpha[y * m.width + x] ?? 0;
+        if (a !== 0) out.setAlpha(x, y, a);
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  } finally {
+    engine?.free();
+  }
+}
+
+function expandWithWasm(m: SelectionMask, radius: number): SelectionMask | null {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (w: number, h: number) => ContractWasmEngine }
+    | undefined;
+  if (!mod) return null;
+  let engine: ContractWasmEngine | null = null;
+  try {
+    engine = new mod.Engine(m.width, m.height);
+    const alpha = new Uint8Array(m.width * m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) alpha[y * m.width + x] = m.alphaAt(x, y);
+    }
+    engine.set_selection_alpha(alpha);
+    engine.expand_selection(radius);
+    const outAlpha = engine.selection_alpha();
+    const out = new SelectionMask(m.width, m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) {
+        const a = outAlpha[y * m.width + x] ?? 0;
+        if (a !== 0) out.setAlpha(x, y, a);
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  } finally {
+    engine?.free();
+  }
+}
+
+function colourRangeWithWasm(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  colour: readonly [number, number, number],
+  fuzziness: number,
+): SelectionMask | null {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (w: number, h: number) => ContractWasmEngine }
+    | undefined;
+  if (!mod) return null;
+  let engine: ContractWasmEngine | null = null;
+  try {
+    engine = new mod.Engine(width, height);
+    const bytes = new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength);
+    engine.colour_range_selection(bytes, new Uint8Array(colour), fuzziness);
+    const outAlpha = engine.selection_alpha();
+    const out = new SelectionMask(width, height);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const a = outAlpha[y * width + x] ?? 0;
+        if (a !== 0) out.setAlpha(x, y, a);
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  } finally {
+    engine?.free();
+  }
+}
+
+function similarWithWasm(
+  m: SelectionMask,
+  pixels: Uint8ClampedArray,
+  tolerance: number,
+): SelectionMask | null {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (w: number, h: number) => ContractWasmEngine }
+    | undefined;
+  if (!mod) return null;
+  let engine: ContractWasmEngine | null = null;
+  try {
+    engine = new mod.Engine(m.width, m.height);
+    const alpha = new Uint8Array(m.width * m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) alpha[y * m.width + x] = m.alphaAt(x, y);
+    }
+    engine.set_selection_alpha(alpha);
+    const bytes = new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength);
+    engine.similar_selection(bytes, tolerance);
+    const outAlpha = engine.selection_alpha();
+    const out = new SelectionMask(m.width, m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) {
+        const a = outAlpha[y * m.width + x] ?? 0;
+        if (a !== 0) out.setAlpha(x, y, a);
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  } finally {
+    engine?.free();
+  }
+}
+function growWithWasm(
+  m: SelectionMask,
+  pixels: Uint8ClampedArray,
+  tolerance: number,
+): SelectionMask | null {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (w: number, h: number) => ContractWasmEngine }
+    | undefined;
+  if (!mod) return null;
+  let engine: ContractWasmEngine | null = null;
+  try {
+    engine = new mod.Engine(m.width, m.height);
+    const alpha = new Uint8Array(m.width * m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) alpha[y * m.width + x] = m.alphaAt(x, y);
+    }
+    engine.set_selection_alpha(alpha);
+    const bytes = new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength);
+    engine.grow_selection(bytes, tolerance);
+    const outAlpha = engine.selection_alpha();
+    const out = new SelectionMask(m.width, m.height);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) {
+        const a = outAlpha[y * m.width + x] ?? 0;
+        if (a !== 0) out.setAlpha(x, y, a);
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  } finally {
+    engine?.free();
+  }
+}
+
+
 /** every mask op walks the same bounding box; grow it for the radius used */
 function walkRect(m: SelectionMask, pad: number): { x: number; y: number; w: number; h: number } {
   const box = m.bbox();
@@ -46,6 +312,8 @@ function disc(radius: number): Array<[number, number]> {
 
 /** Expand: grow the selection outward by `radius` pixels (max filter) */
 export function expandSelection(m: SelectionMask, radius: number): SelectionMask {
+  const routed = expandWithWasm(m, radius);
+  if (routed) return routed;
   const r = Math.max(0, Math.round(radius));
   if (r === 0) return cloneMask(m);
   const rect = walkRect(m, r);
@@ -70,6 +338,8 @@ export function expandSelection(m: SelectionMask, radius: number): SelectionMask
 
 /** Contract: shrink the selection inward by `radius` pixels (min filter) */
 export function contractSelection(m: SelectionMask, radius: number): SelectionMask {
+  const routed = contractWithWasm(m, radius);
+  if (routed) return routed;
   const r = Math.max(0, Math.round(radius));
   if (r === 0) return cloneMask(m);
   const rect = walkRect(m, 0);
@@ -96,6 +366,8 @@ export function contractSelection(m: SelectionMask, radius: number): SelectionMa
 
 /** Feather: a radius-N box blur applied twice, which is a cheap gaussian */
 export function featherSelection(m: SelectionMask, radius: number): SelectionMask {
+  const routed = featherWithWasm(m, radius);
+  if (routed) return routed;
   const r = Math.max(1, Math.round(radius));
   const rect = walkRect(m, r * 2);
   const out = new SelectionMask(m.width, m.height);
@@ -149,6 +421,8 @@ export function featherSelection(m: SelectionMask, radius: number): SelectionMas
 /** Smooth: expand then contract, which rounds off stray single pixels */
 export function smoothSelection(m: SelectionMask, radius: number): SelectionMask {
   const r = Math.max(1, Math.round(radius));
+  const routed = smoothWithWasm(m, r);
+  if (routed) return routed;
   return contractSelection(expandSelection(m, r), r);
 }
 
@@ -163,6 +437,8 @@ export function growSelection(
   height: number,
   tolerance: number,
 ): SelectionMask {
+  const routed = growWithWasm(m, pixels, tolerance);
+  if (routed) return routed;
   // average colour of the selected pixels
   let ar = 0, ag = 0, ab = 0, n = 0;
   for (let y = 0; y < height; y++) {
@@ -216,6 +492,8 @@ export function similarSelection(
   height: number,
   tolerance: number,
 ): SelectionMask {
+  const routed = similarWithWasm(m, pixels, tolerance);
+  if (routed) return routed;
   let ar = 0, ag = 0, ab = 0, n = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -246,6 +524,8 @@ export function similarSelection(
 
 /** Border: keep only a band `width` pixels wide just inside the selection edge */
 export function borderSelection(m: SelectionMask, width: number): SelectionMask {
+  const routed = borderWithWasm(m, width);
+  if (routed) return routed;
   const r = Math.max(1, Math.round(width));
   const shrunk = contractSelection(m, r);
   const out = new SelectionMask(m.width, m.height);
@@ -275,6 +555,8 @@ export function colourRangeSelection(
   colour: readonly [number, number, number],
   fuzziness: number,
 ): SelectionMask {
+  const routed = colourRangeWithWasm(pixels, width, height, colour, fuzziness);
+  if (routed) return routed;
   const out = new SelectionMask(width, height);
   const tol = Math.max(1, Math.round((fuzziness / 200) * 255));
   for (let y = 0; y < height; y++) {

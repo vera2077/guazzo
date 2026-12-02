@@ -1,0 +1,8 @@
+GuazzoEngineCases v1 layer-groups
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[210,30,30,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill"]
+003 {"op":"new_group_above","index":1,"name":"Group 1"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal|0:Group 1:group:1:0:normal active=2 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill","New Group"]
+004 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill","New Group"]
+005 {"op":"group_layer","index":1,"name":"Group 1"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Group 1:group:1:0:normal|1:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill","Group Layers"]
+006 {"op":"ungroup","index":1} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill","Group Layers","Ungroup"]

@@ -1,0 +1,38 @@
+{
+  "name": "transform-tool",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 2,
+      "y": 2,
+      "width": 6,
+      "height": 4,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "transform",
+      "angleDeg": 0,
+      "scaleX": 1.5,
+      "scaleY": 1.5,
+      "dx": 1,
+      "dy": 1
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

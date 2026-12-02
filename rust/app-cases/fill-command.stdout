@@ -1,0 +1,4 @@
+GuazzoEngineCases v1 fill-command
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"fill_plane","rect":{"x":2,"y":1,"w":8,"h":6},"color":{"r":220,"g":30,"b":40,"a":255},"opacity":1,"mode":"normal"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=32ef2de95c0ff403b7c2533a969cd3bcb553f540fe6b5fa7ff3bbfcb5c589b0b history=["Fill"]
+002 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Fill"]

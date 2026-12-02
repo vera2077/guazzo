@@ -13,6 +13,44 @@ export interface Pt {
   y: number;
 }
 
+interface MagneticWasmEngine {
+  magnetic_snap(pixels: Uint8Array, points: number[], radius: number): number[];
+  free(): void;
+}
+
+function snapToEdgesWithWasm(
+  px: Uint8ClampedArray,
+  w: number,
+  h: number,
+  points: readonly Pt[],
+  radius: number,
+): Pt[] | null {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: new (width: number, height: number) => MagneticWasmEngine }
+    | undefined;
+  if (!mod) return null;
+  let engine: MagneticWasmEngine | null = null;
+  try {
+    engine = new mod.Engine(w, h);
+    const flat = points.flatMap((p) => [p.x, p.y]);
+    const out = engine.magnetic_snap(
+      new Uint8Array(px.buffer, px.byteOffset, px.byteLength),
+      flat,
+      radius,
+    );
+    if (out.length !== points.length * 2) return null;
+    const snapped: Pt[] = [];
+    for (let i = 0; i < points.length; i++) {
+      snapped.push({ x: out[i * 2]!, y: out[i * 2 + 1]! });
+    }
+    return snapped;
+  } catch {
+    return null;
+  } finally {
+    engine?.free();
+  }
+}
+
 function lumaAt(px: Uint8ClampedArray, w: number, h: number, x: number, y: number): number {
   if (x < 0 || y < 0 || x >= w || y >= h) return 0;
   const i = (y * w + x) * 4;
@@ -46,6 +84,8 @@ export function snapToEdges(
   radius: number,
 ): Pt[] {
   const r = Math.max(1, Math.round(radius));
+  const routed = snapToEdgesWithWasm(px, w, h, points, radius);
+  if (routed) return routed;
   const out: Pt[] = [];
   for (const p of points) {
     const cx = Math.round(p.x), cy = Math.round(p.y);

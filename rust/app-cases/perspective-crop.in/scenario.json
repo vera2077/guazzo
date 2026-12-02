@@ -1,0 +1,49 @@
+{
+  "name": "perspective-crop",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 1,
+      "y": 1,
+      "width": 10,
+      "height": 7,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "perspective",
+      "quad": [
+        [
+          1,
+          1
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          11,
+          8
+        ],
+        [
+          1,
+          8
+        ]
+      ],
+      "width": 16,
+      "height": 12
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

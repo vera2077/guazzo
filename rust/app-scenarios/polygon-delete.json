@@ -1,0 +1,51 @@
+{
+  "name": "polygon-delete",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "select_polygon",
+      "points": [
+        [
+          2,
+          1
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          8,
+          8
+        ],
+        [
+          3,
+          7
+        ]
+      ],
+      "winding": "evenodd"
+    },
+    {
+      "op": "erase_selection"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

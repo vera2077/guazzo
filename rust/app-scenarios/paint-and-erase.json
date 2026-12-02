@@ -1,0 +1,52 @@
+{
+  "name": "paint-and-erase",
+  "steps": [
+    {
+      "op": "new",
+      "width": 16,
+      "height": 12
+    },
+    {
+      "op": "dab",
+      "x": 4,
+      "y": 4,
+      "radius": 3,
+      "color": [
+        240,
+        30,
+        30
+      ],
+      "mode": "normal"
+    },
+    {
+      "op": "dab",
+      "x": 8,
+      "y": 6,
+      "radius": 2,
+      "color": [
+        30,
+        30,
+        240
+      ],
+      "mode": "normal"
+    },
+    {
+      "op": "dab",
+      "x": 4,
+      "y": 4,
+      "radius": 1,
+      "color": [
+        0,
+        0,
+        0
+      ],
+      "mode": "clear"
+    },
+    {
+      "op": "undo"
+    },
+    {
+      "op": "redo"
+    }
+  ]
+}

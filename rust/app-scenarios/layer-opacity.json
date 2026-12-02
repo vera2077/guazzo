@@ -1,0 +1,35 @@
+{
+  "name": "layer-opacity",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "opacity",
+      "index": 1,
+      "percent": 50
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

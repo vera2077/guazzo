@@ -1,0 +1,4 @@
+GuazzoEngineCases v1 gradient-fill
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"gradient","x":0,"y":0,"w":12,"h":9,"spec":{"kind":"linear","from":{"x":0,"y":0,"c":{"r":230,"g":40,"b":30,"a":255}},"to":{"x":12,"y":9,"c":{"r":30,"g":60,"b":220,"a":255}}}} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=2f533a6b7e114fb58b43dd2f760a730b20e6d895db204f982021be257aaa361c history=["Gradient linear"]
+002 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Gradient linear"]

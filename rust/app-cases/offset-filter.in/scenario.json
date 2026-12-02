@@ -1,0 +1,39 @@
+{
+  "name": "offset-filter",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 2,
+      "y": 2,
+      "width": 6,
+      "height": 4,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "offsetfilter",
+      "x": 1,
+      "y": 1,
+      "w": 10,
+      "h": 7,
+      "dx": 3,
+      "dy": 2
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "name": "smart-objects",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        210,
+        30,
+        30,
+        255
+      ]
+    },
+    {
+      "op": "smart_convert",
+      "index": 1
+    },
+    {
+      "op": "smart_convert",
+      "index": 1
+    },
+    {
+      "op": "smart_rasterize",
+      "index": 1
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

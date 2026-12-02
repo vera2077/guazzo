@@ -13,7 +13,8 @@ import { compositePixel, type BlendMode } from "./blend.ts";
 import { fillPatternColourAt, type FillPattern } from "./fillpattern.ts";
 import type { StrokeSession } from "./history.ts";
 import type { PixelMask } from "./mask.ts";
-
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 export interface DabOptions {
   /** doc coords */
   x: number;
@@ -182,6 +183,102 @@ function stampTipDab(
   return { x: rx, y: ry, w: rw, h: rh };
 }
 
+/** Synchronous bridge to the preloaded Rust engine. Returns false on any
+ * problem so the caller keeps using the original TypeScript implementation. */
+function dabWithWasm(
+  grid: TileGrid,
+  x: number,
+  y: number,
+  radius: number,
+  color: readonly [number, number, number],
+  mode: string,
+  hard: boolean,
+): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              dab(x: number, y: number, radius: number, color: number[], mode: string, hard: boolean): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Dab");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "dab"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.dab(x, y, radius, [...color], mode, hard)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("dab"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+
+function patternDabWithWasm(
+  grid: TileGrid,
+  x: number,
+  y: number,
+  radius: number,
+  hardness: number,
+  pattern: NonNullable<DabOptions["pattern"]>,
+  scale: number,
+): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              pattern_dab(
+                x: number,
+                y: number,
+                radius: number,
+                hardness: number,
+                pattern_json: string,
+                scale: number,
+              ): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Pattern");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "pattern"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.pattern_dab(x, y, radius, hardness, JSON.stringify(pattern), scale)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("pattern"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
 /** stamp one dab into the grid; returns the affected doc rect or null */
 export function stampDab(
   grid: TileGrid,
@@ -189,6 +286,38 @@ export function stampDab(
   session?: StrokeSession,
 ): { x: number; y: number; w: number; h: number } | null {
   if (d.tip) return stampTipDab(grid, d, session);
+  if (
+    d.hardness === 1 && d.alpha === 1 &&
+    (d.mode === "normal" || d.mode === "clear") &&
+    !d.clip && !d.stretch && !d.pattern && !d.mask && !d.dual &&
+    (!d.ellipse || (Math.abs(d.ellipse.angle) < 1e-9 && Math.abs(d.ellipse.ratio - 1) < 1e-9)) && !d.texture && !d.noise && !d.wetEdges &&
+    dabWithWasm(grid, d.x, d.y, d.radius, d.color, d.mode, d.hard === true)
+  ) {
+    const r = Math.max(0.5, d.radius);
+    const x0 = Math.max(0, Math.floor(d.x - r));
+    const y0 = Math.max(0, Math.floor(d.y - r));
+    const w = Math.ceil(2 * r) + 1;
+    const h = Math.ceil(2 * r) + 1;
+    const x1 = Math.min(grid.width, x0 + w);
+    const y1 = Math.min(grid.height, y0 + h);
+    return x0 >= x1 || y0 >= y1 ? null : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  if (
+    d.pattern && d.hardness === 1 && d.alpha === 1 && d.mode === "normal" &&
+    !d.clip && !d.stretch && !d.mask && !d.dual && !d.tip &&
+    (!d.ellipse || (Math.abs(d.ellipse.angle) < 1e-9 && Math.abs(d.ellipse.ratio - 1) < 1e-9)) &&
+    !d.texture && !d.noise && !d.wetEdges && !d.hard &&
+    patternDabWithWasm(grid, d.x, d.y, d.radius, d.hardness, d.pattern, d.patternScale ?? 1)
+  ) {
+    const r = Math.max(0.5, d.radius);
+    const x0 = Math.max(0, Math.floor(d.x - r));
+    const y0 = Math.max(0, Math.floor(d.y - r));
+    const w = Math.ceil(2 * r) + 1;
+    const h = Math.ceil(2 * r) + 1;
+    const x1 = Math.min(grid.width, x0 + w);
+    const y1 = Math.min(grid.height, y0 + h);
+    return x0 >= x1 || y0 >= y1 ? null : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
   const r = Math.max(0.5, d.radius);
   // stretched dabs (pen tilt): ellipse with major axis along `angle`, minor
   // scaled by ratio. Effective distance keeps px units so all thresholds

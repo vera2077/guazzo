@@ -33,8 +33,24 @@ type WasmAdapter = {
   wasmComposite(...args: any[]): Promise<any>;
   wasmFlatten(...args: any[]): Promise<any>;
   wasmMergeDown(...args: any[]): Promise<any>;
+  wasmDuplicate(...args: any[]): Promise<any>;
+  wasmAddLayer(...args: any[]): Promise<any>;
+  wasmDeleteLayer(...args: any[]): Promise<any>;
+  wasmRenameLayer(...args: any[]): Promise<any>;
+  wasmLayerVisible(...args: any[]): Promise<any>;
+  wasmLayerLocked(...args: any[]): Promise<any>;
+  wasmSetLayerBlend(...args: any[]): Promise<any>;
+  wasmNewGroup(...args: any[]): Promise<any>;
+  wasmGroupLayer(...args: any[]): Promise<any>;
+  wasmUngroup(...args: any[]): Promise<any>;
+  wasmMoveLayer(...args: any[]): Promise<any>;
   wasmRotate(...args: any[]): Promise<any>;
   wasmFlip(...args: any[]): Promise<any>;
+  wasmTrim(...args: any[]): Promise<any>;
+  wasmResize(...args: any[]): Promise<any>;
+  wasmResizeCanvas(...args: any[]): Promise<any>;
+  wasmPerspective(...args: any[]): Promise<any>;
+  wasmSetLayerEffects(...args: any[]): Promise<any>;
 };
 let wasmAdapter: WasmAdapter | null = null;
 // Non-literal on purpose: TypeScript must not try to resolve a file that is
@@ -54,8 +70,24 @@ export function wasmEngineEnabled(): boolean {
 function wasmCompositeCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmComposite(...args); }
 function wasmFlattenCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmFlatten(...args); }
 function wasmMergeDownCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmMergeDown(...args); }
+function wasmDuplicateCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmDuplicate(...args); }
+function wasmAddLayerCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmAddLayer(...args); }
+function wasmDeleteLayerCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmDeleteLayer(...args); }
+function wasmRenameLayerCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmRenameLayer(...args); }
+function wasmLayerVisibleCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmLayerVisible(...args); }
+function wasmLayerLockedCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmLayerLocked(...args); }
+function wasmSetLayerBlendCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmSetLayerBlend(...args); }
+function wasmNewGroupCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmNewGroup(...args); }
+function wasmGroupLayerCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmGroupLayer(...args); }
+function wasmUngroupCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmUngroup(...args); }
+function wasmMoveLayerCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmMoveLayer(...args); }
 function wasmRotateCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmRotate(...args); }
 function wasmFlipCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmFlip(...args); }
+function wasmTrimCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmTrim(...args); }
+function wasmResizeCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmResize(...args); }
+function wasmResizeCanvasCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmResizeCanvas(...args); }
+function wasmPerspectiveCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmPerspective(...args); }
+function wasmSetLayerEffectsCall(...args: any[]): Promise<any> { return wasmAdapter!.wasmSetLayerEffects(...args); }
 import { AutosaveScheduler, MAX_AUTOSAVE_LAYERS, MAX_AUTOSAVE_TILES, MAX_TABS, decodeAutosaveSnapshotV1, decodeAutosaveSnapshotV2, encodeAutosaveSnapshotV2, type AutosaveTimer } from "./engine/autosave.ts";
 import { applyAdjustment, type AdjustmentKind } from "./engine/adjust.ts";
 import {
@@ -74,7 +106,7 @@ import type { F2Rect } from "./engine/filters2.ts";
 import { checkPsdHeader, PSD_MEMORY_LIMIT, psdToDocument, type PsdLike } from "./engine/psd.ts";
 import { emptyImportReport, type ImportReport } from "./engine/importreport.ts";
 import { fillGradient, type GradColor } from "./engine/gradient.ts";
-import { SelectionMask, clearMasked, type PixelMask } from "./engine/mask.ts";
+import { SelectionMask, clearMasked, quickMaskDabWithWasm, type PixelMask } from "./engine/mask.ts";
 import { polygonMask } from "./engine/polyselect.ts";
 import {
   borderSelection,
@@ -87,6 +119,7 @@ import {
   smoothSelection,
 } from "./engine/selectops.ts";
 import { refineSelection, selectionHasFeather } from "./engine/refine.ts";
+import { normalizeLayerEffects, type LayerEffects } from "./engine/effects.ts";
 import { transformLayer, transformGrid, gridBBox } from "./engine/transform.ts";
 import { smartSourceFromGrid, renderSmartIntoGrid, transformSmartGrid, contentBounds, type SmartSource } from "./engine/smart.ts";
 import { snapshotGrid, applyLayerMove, type GridSnapshot } from "./engine/move.ts";
@@ -126,7 +159,7 @@ import { mountWindowChrome } from "./ui/windowchrome.ts";
 import { LICENCE_TEXT } from "./ui/licence.ts";
 import { activateTab, activeIndex, activeTabName, activeTabView, anyTabDirty, captureTab, closeActiveTab, closeTab, markActiveDirty, mountTabs, renderTabs, replaceDocument, seedBootTab, setDocInTab, setLastTabDpi, tabsView } from "./ui/tabs.ts";
 import { createFlatCache } from "./ui/flatcache.ts";
-import { addGroupNode, canDeleteLayer, canMoveLayer, canUngroupLayer, dropSpot, groupLayerNode, groupPath, moveLayerNode, moveLayerToSpot, moveOutSpot, setLayerOpacity, subtreeCount, ungroupLayerNode } from "./ui/layerops.ts";
+import { addGroupNode, canDeleteLayer, canMoveLayer, canUngroupLayer, dropSpot, groupLayerNode, groupPath, moveLayerNode, moveLayerToSpot, moveOutSpot, nextGroupName, setLayerOpacity, subtreeCount, ungroupLayerNode } from "./ui/layerops.ts";
 
 // Z1: seed HTML is a trust boundary (a project file supplies the strings), so
 // the builder lives in a pure, tested module instead of inline in this file.
@@ -2461,6 +2494,13 @@ function endMoveDrag(): void {
     transformGrid(layer.mask, { angleDeg: 0, scaleX: 1, scaleY: 1, dx: m.dx, dy: m.dy }, {
       empty: layer.maskHide ? 255 : 0,
     });
+    // transformGrid writes the whole destination rect tile by tile, so both
+    // the vacated footprint and the destination tiles it never sampled are
+    // allocated while holding nothing but the polarity's neutral. Release
+    // them before the snapshot: projectTileCount() charges every allocated
+    // tile, and a few moves of a big mask climbed toward MAX_PROJECT_TILES
+    // (code-r41).
+    layer.mask.releaseEmptyTiles(layer.maskHide ? 255 : 0);
   }
   // The drag left zeroed tiles in the union; release them once, here, so the
   // next transform pivots on the pixels instead of the swept area.
@@ -2618,8 +2658,12 @@ function applyPerspectiveNow(): void {
   // applied, then the work is deferred by one turn to let the frame land.
   document.body.classList.add("busy");
   statusHint(`Cropping to ${size.w} × ${size.h}…`);
-  window.setTimeout(() => {
+  window.setTimeout(async () => {
     try {
+      if (wasmEngineEnabled() && await applyRustImageOp("Perspective Crop", (json, name) => wasmPerspectiveCall(json, name, quad, size.w, size.h))) {
+        statusHint(`Perspective crop to ${size.w} × ${size.h}`);
+        return;
+      }
       const next = perspectiveCrop(doc, quad, size.w, size.h);
       setDocInTab(next.doc, "Perspective Crop");
       statusHint(`Perspective crop to ${size.w} × ${size.h}`);
@@ -3703,6 +3747,10 @@ function paintOneDab(x: number, y: number, radius: number,
     const lum = 0.3 * color[0] + 0.59 * color[1] + 0.11 * color[2];
     // painting dark protects (deselects), white adds to the selection
     const target = lum > 127 ? 255 : 0; // white brush selects, dark protects
+    if (quickMaskDabWithWasm(selMask, x, y, radius, target)) {
+      quickMaskDirty = true;
+      return { x: Math.round(x - radius), y: Math.round(y - radius), w: Math.round(radius * 2), h: Math.round(radius * 2) };
+    }
     for (let yy = -radius; yy <= radius; yy++) {
       for (let xx = -radius; xx <= radius; xx++) {
         const gx = Math.round(x + xx), gy = Math.round(y + yy);
@@ -3972,7 +4020,7 @@ toolbar.appendChild(toolArea);
 
 // ---- toolbar sizing (drag the right edge, or flip to two compact columns) --
 /** Stamped by scripts/bump.mjs in lockstep with package.json / Cargo.toml / tauri.conf.json. */
-const APP_VERSION = "1.18.9";
+const APP_VERSION = "1.18.14";
 // W1 (handoff-4): the legal entity that owns this build, in ONE place. The
 // About dialog and LICENSE must agree; scripts/build-desktop.mjs refuses a
 // release while the placeholder is still here (see the owner checklist).
@@ -4134,7 +4182,20 @@ optionsBar.setAttribute("aria-label", "Tool options");
 // options-bar paging state: declared HERE because init-time highlight() calls
 // refreshOptions() long before the function's own source position.
 let optionsPage: 0 | 1 = 0;
-cardHead(layersBox, "layers", "Layers");
+const layersHead = cardHead(layersBox, "layers", "Layers");
+const styleButton = document.createElement("button");
+styleButton.type = "button";
+styleButton.className = "btn subtle";
+styleButton.textContent = "FX";
+styleButton.title = "Layer Style";
+styleButton.setAttribute("aria-label", "Layer Style");
+styleButton.addEventListener("click", () => {
+  const layer = activeLayer;
+  const problem = layer ? layerStyleProblem(layer) : "Select a layer first";
+  if (problem) { statusHint(problem); return; }
+  openLayerStyle(layer);
+});
+layersHead.appendChild(styleButton);
 const layersBody = document.createElement("div");
 layersBody.className = "card-body";
 layersBox.appendChild(layersBody);
@@ -5268,6 +5329,39 @@ function applyImageOp(label: string, next: Document): void {
   pulse(filterBox);
 }
 
+/** Run Image Size / Canvas Size in Rust. True = handled (success, stale or
+ *  skip); false = run the TypeScript fallback. */
+async function applyRustResize(
+  label: string,
+  canvas: boolean,
+  w: number,
+  h: number,
+  ax: number,
+  ay: number,
+): Promise<boolean> {
+  const source = doc;
+  const identity = docIdentity(source);
+  try {
+    const name = activeTabView()?.name ?? "Untitled";
+    const json = JSON.stringify(serializeProject(source, name));
+    const nextJson = canvas
+      ? await wasmResizeCanvasCall(json, name, w, h, ax, ay)
+      : await wasmResizeCall(json, name, w, h);
+    if (doc !== source || docIdentity(doc) !== identity) {
+      statusHint(`${label} skipped — document changed`);
+      return true;
+    }
+    const { doc: next } = deserializeProject(JSON.parse(nextJson));
+    applyImageOp(label, next);
+    statusHint(`${label} with the Rust engine`);
+    return true;
+  } catch (err) {
+    console.error("wasm resize failed; using the original engine", err);
+    statusHint("Rust engine unavailable — using the original engine");
+    return false;
+  }
+}
+
 /** Run a whole-document geometry op in Rust, then apply the result.
  *  False means the caller should run the TypeScript fallback. */
 async function applyRustImageOp(
@@ -5315,8 +5409,32 @@ async function flipDoc(axis: "horizontal" | "vertical"): Promise<void> {
   applyImageOp(label, flip(doc, axis));
 }
 
-function trimDoc(): void {
+async function trimDoc(): Promise<void> {
   if (transform) return;
+  if (wasmEngineEnabled()) {
+    const source = doc;
+    const identity = docIdentity(source);
+    try {
+      const name = activeTabView()?.name ?? "Untitled";
+      const json = JSON.stringify(serializeProject(source, name));
+      const result = await wasmTrimCall(json, name, 0);
+      if (doc !== source || docIdentity(doc) !== identity) {
+        statusHint("Trim skipped — document changed");
+        return;
+      }
+      if (!result?.trimmed) {
+        statusHint("Nothing to trim");
+        return;
+      }
+      const { doc: next } = deserializeProject(JSON.parse(result.json));
+      applyImageOp("Trim", next);
+      statusHint("Trim with the Rust engine");
+      return;
+    } catch (err) {
+      console.error("wasm trim failed; using the original engine", err);
+      statusHint("Rust engine unavailable — using the original engine");
+    }
+  }
   const px = new Uint8ClampedArray(doc.width * doc.height * 4);
   doc.compositeRect(0, 0, doc.width, doc.height, px);
   const box = trimBounds(px, doc.width, doc.height, 0);
@@ -5363,7 +5481,10 @@ topButton("image", "Image Size…", () => {
       notify("Image Size refused", imageImportRefusal(w, h)!);
       return;
     }
-    setDocInTab(resizeDocument(doc, w, h), "Image Size");
+    void (async () => {
+      if (wasmEngineEnabled() && await applyRustResize("Image Size", false, w, h, 0.5, 0.5)) return;
+      setDocInTab(resizeDocument(doc, w, h), "Image Size");
+    })();
   });
 });
 
@@ -5411,7 +5532,10 @@ topButton("image", "Canvas Size…", () => {
       notify("Canvas Size refused", imageImportRefusal(w, h)!);
       return;
     }
-    setDocInTab(canvasResizeDocument(doc, w, h, ax, ay), "Canvas Size");
+    void (async () => {
+      if (wasmEngineEnabled() && await applyRustResize("Canvas Size", true, w, h, ax, ay)) return;
+      setDocInTab(canvasResizeDocument(doc, w, h, ax, ay), "Canvas Size");
+    })();
   });
 });
 
@@ -7609,26 +7733,505 @@ function rasterizeTypeLayer(layer: Layer): void {
   statusHint(`“${layer.name}” rasterized`);
 }
 
+/** Set layer effects through Rust when available; false keeps the local undo path. */
+async function setLayerEffectsThroughEngine(layer: Layer, effects: unknown, label: string): Promise<boolean> {
+  return rustLayerFlag(label, (json, tabName) => wasmSetLayerEffectsCall(json, tabName, layer.id, effects, label));
+}
+
+function fxHex(c: { r?: number; g?: number; b?: number } | undefined, fallback: string): string {
+  if (!c) return fallback;
+  const h = (v: number | undefined): string => Math.max(0, Math.min(255, Math.round(v ?? 0))).toString(16).padStart(2, "0");
+  return "#" + h(c.r) + h(c.g) + h(c.b);
+}
+function fxRgb(hex: string): { r: number; g: number; b: number } {
+  const s = hex.replace("#", "");
+  return {
+    r: parseInt(s.slice(0, 2), 16) || 0,
+    g: parseInt(s.slice(2, 4), 16) || 0,
+    b: parseInt(s.slice(4, 6), 16) || 0,
+  };
+}
+
+/** Layer styles only render where the compositor draws the layer's own pixels. */
+function layerStyleProblem(layer: Layer): string | null {
+  if (layer.kind === "group") return "Layer styles are not available for group layers";
+  if (layer.kind === "adjust") return "Layer styles are not available for adjustment layers";
+  if (layer.kind === "fill") return "Layer styles are not available for fill layers";
+  return null;
+}
+
+/** Layer Style editor for all supported effect families. */
+function openLayerStyle(layer: Layer): void {
+  const styleProblem = layerStyleProblem(layer);
+  if (styleProblem) { statusHint(styleProblem); return; }
+  const before: LayerEffects | undefined = layer.effects ? JSON.parse(JSON.stringify(layer.effects)) as LayerEffects : undefined;
+  let previewApplied = false;
+  let clearedAll = false;
+  let clearArmed = false;
+  const body = document.createElement("div");
+  body.className = "stack";
+  body.style.maxHeight = "min(68vh, 760px)";
+  body.style.overflowY = "auto";
+  body.style.paddingRight = "8px";
+  const heading = (text: string): void => {
+    const el = document.createElement("div");
+    el.className = "label";
+    el.style.fontWeight = "600";
+    el.style.marginTop = "10px";
+    el.textContent = text;
+    body.appendChild(el);
+  };
+  const clear = document.createElement("button");
+  clear.type = "button";
+  clear.className = "btn subtle";
+  clear.textContent = "Clear all styles";
+  clear.title = "Remove all layer styles";
+  const readNum = (input: HTMLInputElement, min: number, max: number, fallback: number): number => {
+    const n = Number(input.value);
+    return Math.max(min, Math.min(max, Number.isFinite(n) ? n : fallback));
+  };
+  const number = (labelText: string, value: number, min: number, max: number, step = 1): HTMLInputElement => {
+    const wrap = document.createElement("label");
+    wrap.className = "field";
+    const span = document.createElement("span");
+    span.className = "label";
+    span.textContent = labelText;
+    const input = document.createElement("input");
+    input.type = "number";
+    input.value = String(value);
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+    wrap.append(span, input);
+    body.appendChild(wrap);
+    return input;
+  };
+  const toggle = (labelText: string, checked: boolean): HTMLInputElement => {
+    const wrap = document.createElement("label");
+    wrap.className = "field";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = checked;
+    const span = document.createElement("span");
+    span.className = "label";
+    span.textContent = labelText;
+    wrap.append(input, span);
+    body.appendChild(wrap);
+    return input;
+  };
+  const colour = (labelText: string, value: string): HTMLInputElement => {
+    const wrap = document.createElement("label");
+    wrap.className = "field";
+    const span = document.createElement("span");
+    span.className = "label";
+    span.textContent = labelText;
+    const input = document.createElement("input");
+    input.type = "color";
+    input.value = value;
+    wrap.append(span, input);
+    body.appendChild(wrap);
+    return input;
+  };
+  const choice = (labelText: string, value: string, options: string[]): HTMLSelectElement => {
+    const wrap = document.createElement("label");
+    wrap.className = "field";
+    const span = document.createElement("span");
+    span.className = "label";
+    span.textContent = labelText;
+    const input = document.createElement("select");
+    for (const option of options) {
+      const item = document.createElement("option");
+      item.value = option;
+      item.textContent = option;
+      input.appendChild(item);
+    }
+    input.value = value;
+    wrap.append(span, input);
+    body.appendChild(wrap);
+    return input;
+  };
+  const fxNum = (v: number | { value: number } | undefined, fallback: number): number =>
+    typeof v === "number" ? v : (v && typeof v.value === "number" ? v.value : fallback);
+  heading("General");
+  const preview = toggle("Live preview (apply while editing)", false);
+  const master = toggle("Enable styles", before?.disabled !== true);
+  const masterInitial = master.checked;
+  body.appendChild(clear);
+  heading("Drop Shadow");
+  const shadowOn = toggle("Drop Shadow", before?.dropShadow?.some((s: { enabled?: boolean }) => s.enabled !== false) === true);
+  const shadowColour = colour("Shadow colour", fxHex(before?.dropShadow?.[0]?.color, "#000000"));
+  const shadowOpacity = number("Shadow opacity (0-1)", before?.dropShadow?.[0]?.opacity ?? 0.6, 0, 1, 0.01);
+  const shadowAngle = number("Shadow angle", before?.dropShadow?.[0]?.angle ?? 90, 0, 360);
+  const shadowDistance = number("Shadow distance", fxNum(before?.dropShadow?.[0]?.distance, 4), 0, 250);
+  const shadowSize = number("Shadow size", fxNum(before?.dropShadow?.[0]?.size, 3), 0, 250);
+  heading("Inner Shadow");
+  const innerOn = toggle("Inner Shadow", before?.innerShadow?.some((s: { enabled?: boolean }) => s.enabled !== false) === true);
+  const innerColour = colour("Inner shadow colour", fxHex(before?.innerShadow?.[0]?.color, "#000000"));
+  const innerOpacity = number("Inner shadow opacity (0-1)", before?.innerShadow?.[0]?.opacity ?? 0.5, 0, 1, 0.01);
+  const innerAngle = number("Inner shadow angle", before?.innerShadow?.[0]?.angle ?? 270, 0, 360);
+  const innerDistance = number("Inner shadow distance", fxNum(before?.innerShadow?.[0]?.distance, 2), 0, 250);
+  const innerSize = number("Inner shadow size", fxNum(before?.innerShadow?.[0]?.size, 2), 0, 250);
+  heading("Outer Glow");
+  const glowOn = toggle("Outer Glow", before?.outerGlow?.enabled !== false && !!before?.outerGlow);
+  const glowColour = colour("Glow colour", fxHex(before?.outerGlow?.color, "#ffffff"));
+  const glowOpacity = number("Glow opacity (0-1)", before?.outerGlow?.opacity ?? 0.6, 0, 1, 0.01);
+  const glowSize = number("Glow size", fxNum(before?.outerGlow?.size, 6), 0, 250);
+  const glowChoke = number("Glow choke", fxNum(before?.outerGlow?.choke, 0), 0, 250);
+  heading("Colour Overlay");
+  const fillOn = toggle("Colour Overlay", before?.solidFill?.[0]?.enabled !== false && !!before?.solidFill?.length);
+  const fillColour = colour("Overlay colour", fxHex(before?.solidFill?.[0]?.color, "#ff0000"));
+  const fillOpacity = number("Overlay opacity (0-1)", before?.solidFill?.[0]?.opacity ?? 0.5, 0, 1, 0.01);
+  const unsupportedStroke = !!before?.stroke?.some((s) => s.fillType === "gradient" || s.fillType === "pattern");
+  const strokeNote = "Gradient and pattern strokes are preserved but not rendered by Guazzo; clear styles or edit the source file to use a solid stroke.";
+  heading("Stroke");
+  const strokeOn = toggle("Stroke", before?.stroke?.[0]?.enabled !== false && !!before?.stroke?.length);
+  const strokeColour = colour("Stroke colour", fxHex(before?.stroke?.[0]?.color, "#000000"));
+  const strokeOpacity = number("Stroke opacity (0-1)", before?.stroke?.[0]?.opacity ?? 1, 0, 1, 0.01);
+  const strokeSize = number("Stroke width", fxNum(before?.stroke?.[0]?.size, 2), 0, 250);
+  if (unsupportedStroke) {
+    const note = document.createElement("p");
+    note.className = "label";
+    note.textContent = strokeNote;
+    body.appendChild(note);
+  }
+  heading("Inner Glow");
+  const innerGlowOn = toggle("Inner Glow", before?.innerGlow?.enabled !== false && !!before?.innerGlow);
+  const innerGlowColour = colour("Inner glow colour", fxHex(before?.innerGlow?.color, "#ffffff"));
+  const innerGlowOpacity = number("Inner glow opacity (0-1)", before?.innerGlow?.opacity ?? 0.5, 0, 1, 0.01);
+  const innerGlowSize = number("Inner glow size", fxNum(before?.innerGlow?.size, 6), 0, 250);
+  const innerGlowChoke = number("Inner glow choke", fxNum(before?.innerGlow?.choke, 0), 0, 250);
+  heading("Bevel");
+  const bevelOn = toggle("Bevel", before?.bevel?.enabled !== false && !!before?.bevel);
+  const bevelSize = number("Bevel size", fxNum(before?.bevel?.size, 4), 0, 250);
+  const bevelAngle = number("Bevel angle", before?.bevel?.angle ?? 90, 0, 360);
+  const bevelDirection = choice("Bevel direction", before?.bevel?.direction ?? "up", ["up", "down"]);
+  const bevelHighlight = colour("Bevel highlight", fxHex(before?.bevel?.highlightColor, "#ffffff"));
+  const bevelHighlightOpacity = number("Bevel highlight opacity (0-1)", before?.bevel?.highlightOpacity ?? 0.5, 0, 1, 0.01);
+  const bevelShadow = colour("Bevel shadow", fxHex(before?.bevel?.shadowColor, "#000000"));
+  const bevelShadowOpacity = number("Bevel shadow opacity (0-1)", before?.bevel?.shadowOpacity ?? 0.5, 0, 1, 0.01);
+  heading("Gradient Overlay");
+  const gradientOn = toggle("Gradient Overlay", before?.gradientOverlay?.[0]?.enabled !== false && !!before?.gradientOverlay?.length);
+  const gradientOpacity = number("Gradient opacity (0-1)", before?.gradientOverlay?.[0]?.opacity ?? 0.5, 0, 1, 0.01);
+  const gradientAngle = number("Gradient angle", before?.gradientOverlay?.[0]?.angle ?? 90, 0, 360);
+  const gradientStart = colour("Gradient start", fxHex(before?.gradientOverlay?.[0]?.gradient?.colorStops?.[0]?.color, "#000000"));
+  const gradientEnd = colour("Gradient end", fxHex(before?.gradientOverlay?.[0]?.gradient?.colorStops?.[1]?.color, "#ffffff"));
+
+  const dependent: Array<[HTMLInputElement, HTMLElement[]]> = [
+    [shadowOn, [shadowColour, shadowOpacity, shadowAngle, shadowDistance, shadowSize]],
+    [innerOn, [innerColour, innerOpacity, innerAngle, innerDistance, innerSize]],
+    [glowOn, [glowColour, glowOpacity, glowSize, glowChoke]],
+    [fillOn, [fillColour, fillOpacity]],
+    [strokeOn, [strokeColour, strokeOpacity, strokeSize]],
+    [innerGlowOn, [innerGlowColour, innerGlowOpacity, innerGlowSize, innerGlowChoke]],
+    [bevelOn, [bevelSize, bevelAngle, bevelDirection, bevelHighlight, bevelHighlightOpacity, bevelShadow, bevelShadowOpacity]],
+    [gradientOn, [gradientOpacity, gradientAngle, gradientStart, gradientEnd]],
+  ];
+  const forcedOff = new Set<HTMLInputElement>();
+  if (unsupportedStroke) {
+    forcedOff.add(strokeOn);
+    strokeOn.title = strokeNote;
+  }
+  const initialToggleState = new Map<HTMLInputElement, boolean>(dependent.map(([on]) => [on, on.checked]));
+  const sync = (): void => {
+    for (const [on, controls] of dependent) {
+      on.disabled = !master.checked || forcedOff.has(on);
+      for (const control of controls) (control as HTMLInputElement).disabled = !master.checked || !on.checked || forcedOff.has(on);
+    }
+  };
+  const resetClear = (): void => {
+    clearArmed = false;
+    clearedAll = false;
+    clear.textContent = "Clear all styles";
+    clear.title = "Remove all layer styles";
+    for (const [on, checked] of initialToggleState) on.checked = checked;
+    master.checked = masterInitial;
+    sync();
+  };
+  for (const [on] of dependent) on.addEventListener("change", sync);
+  master.addEventListener("change", sync);
+  sync();
+
+  const buildRaw = (): Record<string, unknown> => {
+    if (clearedAll) return {};
+    const raw = JSON.parse(JSON.stringify(before ?? {})) as Record<string, unknown>;
+    const setList = (key: string, control: HTMLInputElement, patch: (first: Record<string, unknown>) => void): void => {
+      const enabled = control.checked;
+      const transitioned = enabled !== (initialToggleState.get(control) ?? false);
+      const list: Record<string, unknown>[] = Array.isArray(raw[key]) ? raw[key] as Record<string, unknown>[] : [];
+      if (!enabled && list.length === 0) { delete raw[key]; return; }
+      if (transitioned) {
+        for (const entry of list) {
+          if (enabled) delete entry.enabled; else entry.enabled = false;
+        }
+      }
+      const first: Record<string, unknown> = list[0] ?? {};
+      patch(first);
+      list[0] = first;
+      raw[key] = list;
+    };
+    const setOne = (key: string, control: HTMLInputElement, patch: (obj: Record<string, unknown>) => void): void => {
+      const enabled = control.checked;
+      const transitioned = enabled !== (initialToggleState.get(control) ?? false);
+      const obj: Record<string, unknown> = raw[key] && typeof raw[key] === "object" ? raw[key] as Record<string, unknown> : {};
+      if (!enabled && Object.keys(obj).length === 0) { delete raw[key]; return; }
+      if (transitioned) {
+        if (enabled) delete obj.enabled; else obj.enabled = false;
+      }
+      patch(obj);
+      raw[key] = obj;
+    };
+    setList("dropShadow", shadowOn, (first) => {
+      first.color = fxRgb(shadowColour.value);
+      first.opacity = readNum(shadowOpacity, 0, 1, 0.6);
+      first.angle = readNum(shadowAngle, 0, 360, 90);
+      first.distance = readNum(shadowDistance, 0, 250, 4);
+      first.size = readNum(shadowSize, 0, 250, 3);
+    });
+    setList("innerShadow", innerOn, (first) => {
+      first.color = fxRgb(innerColour.value);
+      first.opacity = readNum(innerOpacity, 0, 1, 0.5);
+      first.angle = readNum(innerAngle, 0, 360, 270);
+      first.distance = readNum(innerDistance, 0, 250, 2);
+      first.size = readNum(innerSize, 0, 250, 2);
+    });
+    setOne("outerGlow", glowOn, (obj) => {
+      obj.color = fxRgb(glowColour.value);
+      obj.opacity = readNum(glowOpacity, 0, 1, 0.6);
+      obj.size = readNum(glowSize, 0, 250, 6);
+      obj.choke = readNum(glowChoke, 0, 250, 0);
+    });
+    setList("solidFill", fillOn, (first) => {
+      first.color = fxRgb(fillColour.value);
+      first.opacity = readNum(fillOpacity, 0, 1, 0.5);
+    });
+    setList("stroke", strokeOn, (first) => {
+      first.color = fxRgb(strokeColour.value);
+      first.opacity = readNum(strokeOpacity, 0, 1, 1);
+      first.size = readNum(strokeSize, 0, 250, 2);
+    });
+    setOne("innerGlow", innerGlowOn, (obj) => {
+      obj.color = fxRgb(innerGlowColour.value);
+      obj.opacity = readNum(innerGlowOpacity, 0, 1, 0.5);
+      obj.size = readNum(innerGlowSize, 0, 250, 6);
+      obj.choke = readNum(innerGlowChoke, 0, 250, 0);
+    });
+    setOne("bevel", bevelOn, (obj) => {
+      obj.size = readNum(bevelSize, 0, 250, 4);
+      obj.angle = readNum(bevelAngle, 0, 360, 90);
+      obj.direction = bevelDirection.value;
+      obj.highlightColor = fxRgb(bevelHighlight.value);
+      obj.highlightOpacity = readNum(bevelHighlightOpacity, 0, 1, 0.5);
+      obj.shadowColor = fxRgb(bevelShadow.value);
+      obj.shadowOpacity = readNum(bevelShadowOpacity, 0, 1, 0.5);
+    });
+    setList("gradientOverlay", gradientOn, (first) => {
+      first.opacity = readNum(gradientOpacity, 0, 1, 0.5);
+      first.angle = readNum(gradientAngle, 0, 360, 90);
+      const gradient: Record<string, unknown> = first.gradient && typeof first.gradient === "object" ? first.gradient as Record<string, unknown> : {};
+      const stops: Record<string, unknown>[] = Array.isArray(gradient.colorStops) ? gradient.colorStops as Record<string, unknown>[] : [];
+      if (stops.length === 0) {
+        gradient.colorStops = [
+          { color: fxRgb(gradientStart.value), location: 0 },
+          { color: fxRgb(gradientEnd.value), location: 1 },
+        ];
+      } else {
+        stops[0] = { ...stops[0], color: fxRgb(gradientStart.value) };
+        stops[stops.length - 1] = { ...stops[stops.length - 1], color: fxRgb(gradientEnd.value) };
+        gradient.colorStops = stops;
+      }
+      first.gradient = gradient;
+    });
+    if (master.checked) delete raw.disabled; else raw.disabled = true;
+    return raw;
+  };
+
+  const currentNorm = normalizeLayerEffects(before ?? {}) ?? undefined;
+  const restoreBefore = (): void => {
+    if (!previewApplied) return;
+    layer.effects = before;
+    previewApplied = false;
+    declaredChange();
+    render(); renderLayers();
+  };
+  let styleOpen = true;
+  const applyPreview = (): void => {
+    if (!styleOpen || !preview.checked) return;
+    layer.effects = normalizeLayerEffects(buildRaw()) ?? undefined;
+    previewApplied = true;
+    declaredChange();
+    render(); renderLayers();
+  };
+  body.addEventListener("input", (ev) => {
+    if (ev.target === preview) return;
+    if (clearArmed || clearedAll) resetClear();
+    previewSched.queue(applyPreview);
+  });
+  body.addEventListener("change", (ev) => {
+    if (ev.target === preview) return;
+    if (clearArmed || clearedAll) resetClear();
+    previewSched.queue(applyPreview);
+  });
+  clear.addEventListener("click", () => {
+    if (!clearArmed) {
+      clearArmed = true;
+      clear.textContent = "Confirm clear styles";
+      clear.title = "Click again to queue clearing all styles";
+      for (const [on] of dependent) on.checked = false;
+      master.checked = true;
+      sync();
+      previewSched.queue(applyPreview);
+      return;
+    }
+    clearArmed = false;
+    clearedAll = true;
+    clear.textContent = "Cleared — press OK";
+    clear.title = "All styles will be removed when you press OK";
+    sync();
+    previewSched.queue(applyPreview);
+  });
+
+  showModal(`Layer Style — ${layer.name}`, body, () => {
+    styleOpen = false;
+    const next = normalizeLayerEffects(buildRaw()) ?? undefined;
+    if (JSON.stringify(currentNorm ?? null) === JSON.stringify(next ?? null)) { restoreBefore(); return; }
+    restoreBefore();
+    const label = `Layer Style ${layer.name}`;
+    const apply = (v: unknown): void => {
+      layer.effects = v as LayerEffects | undefined;
+      declaredChange();
+    };
+    const commit = (): void => {
+      apply(next);
+      pushHist(propertyCommand(label, apply, before, next));
+      render(); renderLayers(); renderHistoryPanel();
+    };
+    if (wasmEngineEnabled()) {
+      void setLayerEffectsThroughEngine(layer, next ?? {}, label)
+        .then((ok) => { if (!ok) commit(); })
+        .catch((err) => {
+          console.error("layer style fallback failed", err);
+          statusHint("Layer Style failed — using local engine");
+          commit();
+        });
+      return;
+    }
+    commit();
+  }, {
+    onCancel: () => { styleOpen = false; restoreBefore(); },
+  });
+}
+/** Rename through Rust when available; false keeps the local undo path. */
+async function renameLayerThroughEngine(layer: Layer, next: string): Promise<boolean> {
+  if (!wasmEngineEnabled()) return false;
+  const label = "Rename " + layer.name + " → " + next;
+  return rustLayerFlag(label, (json, tabName) => wasmRenameLayerCall(json, tabName, layer.id, next, label));
+}
+/** Apply a layer-flag edit through Rust; false means "fall back locally". */
+async function rustLayerFlag(
+  name: string,
+  run: (json: string, tabName: string) => Promise<string>,
+): Promise<boolean> {
+  const source = doc;
+  const identity = docIdentity(source);
+  try {
+    const tabName = activeTabView()?.name ?? "Untitled";
+    const nextJson = await run(JSON.stringify(serializeProject(source, tabName)), tabName);
+    if (doc !== source || docIdentity(doc) !== identity) {
+      statusHint("Layer edit skipped — document changed");
+      return true;
+    }
+    const { doc: next } = deserializeProject(JSON.parse(nextJson));
+    setDocInTab(next, name);
+    statusHint(name);
+    render(); renderLayers(); renderHistoryPanel();
+    return true;
+  } catch (err) {
+    console.error("wasm layer property failed; using the original engine", err);
+    statusHint("Rust engine unavailable — editing locally");
+    return false;
+  }
+}
+
+async function rustGroupEdit(
+  label: string,
+  run: (json: string, tabName: string) => Promise<{ json: string; index: number }>,
+): Promise<boolean> {
+  const source = doc;
+  const identity = docIdentity(source);
+  try {
+    const tabName = activeTabView()?.name ?? "Untitled";
+    const result = await run(JSON.stringify(serializeProject(source, tabName)), tabName);
+    if (doc !== source || docIdentity(doc) !== identity) {
+      statusHint("Group edit skipped — document changed");
+      return true;
+    }
+    const { doc: next } = deserializeProject(JSON.parse(result.json));
+    setDocInTab(next, label);
+    activeLayer = next.allLayers()[result.index] ?? next.allLayers().at(-1) ?? next.layers[0]!;
+    statusHint(label);
+    render(); renderLayers(); renderHistoryPanel();
+    return true;
+  } catch (err) {
+    console.error("wasm group edit failed; using the original engine", err);
+    statusHint("Rust engine unavailable — editing locally");
+    return false;
+  }
+}
+
+async function rustLayerMove(delta: number): Promise<boolean> {
+  const source = doc;
+  const identity = docIdentity(source);
+  const sourceIndex = source.allLayers().indexOf(activeLayer);
+  try {
+    const tabName = activeTabView()?.name ?? "Untitled";
+    const result = await wasmMoveLayerCall(JSON.stringify(serializeProject(source, tabName)), tabName, activeLayer.id, delta);
+    if (doc !== source || docIdentity(doc) !== identity) {
+      statusHint("Move Layer skipped — document changed");
+      return true;
+    }
+    const { doc: next } = deserializeProject(JSON.parse(result.json));
+    if ((result.index ?? -1) < 0 || sourceIndex === result.index) {
+      statusHint("Layer cannot move further");
+      return true;
+    }
+    setDocInTab(next, "Move Layer");
+    activeLayer = next.allLayers()[result.index] ?? next.allLayers().at(-1) ?? next.layers[0]!;
+    statusHint("Layer moved with the Rust engine");
+    render(); renderLayers(); renderHistoryPanel();
+    return true;
+  } catch (err) {
+    console.error("wasm move layer failed; using the original engine", err);
+    statusHint("Rust engine unavailable — moving locally");
+    return false;
+  }
+}
+
 /** one implementation per layer op, shared by the context menu and the Menu bar */
-function setLayerBlendMode(layer: Layer, m: BlendMode): void {
+async function setLayerBlendMode(layer: Layer, m: BlendMode): Promise<void> {
   if (m === layer.blendMode) return;
   const before = layer.blendMode;
+  const label = `Blend ${blendTitle(before)} → ${blendTitle(m)} ${layer.name}`;
+  if (wasmEngineEnabled() && await rustGroupEdit(label, (json, tabName) => wasmSetLayerBlendCall(json, tabName, layer.id, m, label))) return;
   layer.blendMode = m;
   declaredChange();
-  pushHist(propertyCommand(`Blend ${blendTitle(before)} → ${blendTitle(m)} ${layer.name}`, (v) => { layer.blendMode = v as BlendMode; declaredChange(); }, before, m));
+  pushHist(propertyCommand(label, (v) => { layer.blendMode = v as BlendMode; declaredChange(); }, before, m));
   render(); renderLayers(); renderHistoryPanel();
 }
 
-function toggleLayerVisibility(layer: Layer): void {
+async function toggleLayerVisibility(layer: Layer): Promise<void> {
   const before = layer.visible;
+  const label = `${before ? "Hide" : "Show"} ${layer.name}`;
+  if (wasmEngineEnabled() && await rustLayerFlag(label, (json, tabName) => wasmLayerVisibleCall(json, tabName, layer.id, !before))) return;
   layer.visible = !before;
   declaredChange();
   pushHist(propertyCommand(`${before ? "Hide" : "Show"} ${layer.name}`, (v) => { layer.visible = v as boolean; declaredChange(); }, before, !before));
   render(); renderLayers(); renderHistoryPanel();
 }
 
-function toggleLayerLock(layer: Layer): void {
+async function toggleLayerLock(layer: Layer): Promise<void> {
   const before = layer.locked;
+  const label = `${before ? "Unlock" : "Lock"} ${layer.name}`;
+  if (wasmEngineEnabled() && await rustLayerFlag(label, (json, tabName) => wasmLayerLockedCall(json, tabName, layer.id, !before))) return;
   layer.locked = !before;
   pushHist(propertyCommand(`${before ? "Unlock" : "Lock"} ${layer.name}`, (v) => { layer.locked = v as boolean; }, before, !before));
   renderLayers(); renderHistoryPanel();
@@ -7678,7 +8281,10 @@ function groupAuthoringItems(
   if (parent === undefined) return [];
   const list = parent ? (parent.children ?? []) : document.layers;
   const index = list.indexOf(target);
-  const newGroup = (): void => {
+  const newGroup = async (): Promise<void> => {
+    const groupName = nextGroupName(document);
+    if (wasmEngineEnabled() && await rustGroupEdit("New Group", (json, tabName) =>
+      wasmNewGroupCall(json, tabName, target.id, groupName))) return;
     const at = index < 0 ? list.length : index + 1;
     const { group, entry } = addGroupNode(document, parent, at);
     push(entry);
@@ -7686,14 +8292,19 @@ function groupAuthoringItems(
     activate(group);
     after();
   };
-  const groupLayers = (): void => {
+  const groupLayers = async (): Promise<void> => {
+    const groupName = nextGroupName(document);
+    if (wasmEngineEnabled() && await rustGroupEdit("Group Layers", (json, tabName) =>
+      wasmGroupLayerCall(json, tabName, target.id, groupName))) return;
     const { group, entry } = groupLayerNode(document, target);
     push(entry);
     changed();
     activate(group);
     after();
   };
-  const ungroup = (): void => {
+  const ungroup = async (): Promise<void> => {
+    if (wasmEngineEnabled() && await rustGroupEdit("Ungroup", (json, tabName) =>
+      wasmUngroupCall(json, tabName, target.id))) return;
     const { children, entry } = ungroupLayerNode(document, target);
     push(entry);
     changed();
@@ -7786,6 +8397,7 @@ function setLayerTag(layer: Layer, tag: string | undefined): void {
 function layerContextMenu(layer: Layer): MenuItem[] {
   const idx = doc.layers.indexOf(layer);
   const blendItems: MenuItem[] = layerBlendItems(layer);
+  const styleProblem = layerStyleProblem(layer);
   const items: MenuItem[] = [
     { label: "New Layer", key: "Ctrl+Shift+N", run: addNewLayer },
     ...groupAuthoringItems(
@@ -7808,6 +8420,7 @@ function layerContextMenu(layer: Layer): MenuItem[] {
     { label: deleteLayerLabel(layer), disabled: !canDeleteLayer(doc, layer), run: deleteActiveLayer },
     { sep: true },
     { label: "Rename Layer…", run: () => beginLayerRename(layer) },
+    { label: "Layer Style…", disabled: styleProblem !== null, why: styleProblem ?? undefined, run: () => openLayerStyle(layer) },
     ...(layer.kind === "adjust" && layer.adjust
       ? [{ label: "Adjustment Settings…", run: () => editAdjustLayer(layer) } as MenuItem]
       : []),
@@ -7891,6 +8504,8 @@ const layersPanel = buildLayersPanel({
   setPaintTarget: (t) => { paintTarget = t; },
   hasSelection: () => selMask !== null || selRect !== null,
   undoable: (label, apply, before, after) => pushHist(propertyCommand(label, apply, before, after)),
+  renameLayer: (layer, next) => renameLayerThroughEngine(layer, next),
+  setBlendMode: (layer, mode) => { void setLayerBlendMode(layer, mode); },
   repaint: () => { declaredChange(); render(); },
   rerender: () => renderLayers(),
   refreshHistory: () => renderHistoryPanel(),
@@ -7908,7 +8523,7 @@ const layersPanel = buildLayersPanel({
   applyMask: () => applyLayerMaskNow(),
   deleteMask: () => deleteLayerMask(),
   addAdjust: () => addAdjustmentLayer(),
-  moveLayer: (delta) => {
+  moveLayer: async (delta) => {
     // Raise/lower moves a node among its OWN siblings. The panel passes a
     // direction (+1 up, -1 down), never a root index: a group child's index in
     // doc.layers is -1, which is how the old flat body made raise/lower dead on
@@ -7921,6 +8536,7 @@ const layersPanel = buildLayersPanel({
     if (idx < 0) return;
     const at = Math.max(0, Math.min(idx + delta, list.length - 1));
     if (at === idx) return;
+    if (wasmEngineEnabled() && await rustLayerMove(delta)) return;
     // moveLayerTo takes a PRE-removal splice index: passing the final index it
     // is going to have makes a forward move land back where it started (the
     // "up" button was dead). moveLayerToSpot owns that conversion and records
@@ -9263,6 +9879,20 @@ function restoreSnapshotEntries(entries: AutosaveEntry[]): { restored: number; f
       console.error("autosave restore failed", err);
     }
   }
+  // None of the restored documents replaced the boot tab: replaceDocument()
+  // appends, so the untouched empty document stayed behind after every restore
+  // and showed an extra "Untitled" tab (code-r41). Close it here, once, for
+  // both Restore paths; the same guard as before keeps a real document that
+  // merely starts at index 0.
+  const all = tabsView();
+  if (all.length > 1 && all[0]!.name === "Untitled" && all[0]!.history.position === 0) {
+    // A slot's `dirty` is only refreshed when the tab is captured (tabs.ts),
+    // so it can be one switch old. A document with an empty history has never
+    // been edited: prompting for it here would put a dialog in front of the
+    // recovery the user just asked for, and the tab would survive anyway.
+    all[0]!.dirty = false;
+    closeTab(0, true);
+  }
   return { restored, failed, failedNames };
 }
 
@@ -9326,38 +9956,29 @@ function showRecoveryBar(savedAt: number, entries: AutosaveEntry[], olderSavedAt
       const r = restoreSnapshotEntries(olderSnap.entries);
       const when = new Date(olderSavedAt).toLocaleString();
       const noun = olderSnap.entries.length === 1 ? "document" : "documents";
-      // A successful earlier restore still left the untouched boot tab behind:
-      // none of the recovered documents replaced it. Mirror the main Restore
-      // path so only the recovered work remains (code-r41).
-      const all = tabsView();
-      if (all.length > 1 && all[0]!.name === "Untitled" && all[0]!.history.position === 0) {
-        closeTab(0);
-      }
-      if (r.failed > 0) {
-        // Hiding the bar here stranded the documents that failed to load: a
-        // toast is gone before the user can act on it (code-r41).
-        notify(
-          r.failed === olderSnap.entries.length
-            ? "None of the earlier documents could be opened"
-            : "Only some earlier documents came back",
-          `${r.restored} of ${olderSnap.entries.length} earlier ${noun} opened. Could not rebuild: ${r.failedNames.join(", ")}. The earlier autosave is still on disk.`,
-        );
-      }
       if (r.restored === 0) {
         settleRecoveryBar(`None of the ${olderSnap.entries.length} earlier ${noun} could be rebuilt. The earlier autosave from ${when} is still on disk — relaunch Guazzo to try again.`);
         return;
       }
       if (r.failed > 0) {
-        settleRecoveryBar(`Restored ${r.restored} of ${olderSnap.entries.length} earlier ${noun}. Could not rebuild: ${r.failedNames.join(", ")}. The earlier autosave from ${when} is still on disk — relaunch Guazzo to try again.`);
-      } else {
-        hideRecoveryBar();
+        // Settling the bar deletes its buttons, and the third one is the only
+        // way back to the snapshot that still holds the failed documents: a
+        // toast also scrolled away before anyone could read it (uiux-r41 F3).
+        // Keep every control and name what is missing in the bar itself.
+        const label = recoveryBar?.querySelector("#recovery-label");
+        if (label) {
+          label.textContent = `The earlier autosave could not rebuild ${r.failedNames.join(", ")}. It is still on disk.`;
+        }
+        earlier?.focus();
+        return;
       }
+      hideRecoveryBar();
       ((document.querySelector("#tabs .tab.active") as HTMLElement | null)
         ?? (layersBody.querySelector(".row.active") as HTMLElement | null))?.focus();
       // A complete restore may retire the earlier snapshot once the restored
-      // tabs are written. A partial one must keep it: it still holds the only
+      // tabs are written. A partial one kept it above: it still holds the only
       // copy of the documents that failed to rebuild (code-r41).
-      if (r.restored > 0 && r.restored === olderSnap.entries.length) {
+      if (r.restored === olderSnap.entries.length) {
         autosaveDropAfterWrite = true;
         autosaveDropBytes = olderSnap.bytes;
         autosaveScheduler?.noteEdit();
@@ -9367,11 +9988,6 @@ function showRecoveryBar(savedAt: number, entries: AutosaveEntry[], olderSavedAt
 
   restore.addEventListener("click", async () => {
     const { restored: restoredCount, failed: failedCount, failedNames } = restoreSnapshotEntries(entries);
-    // drop the untouched boot document when restored docs came back
-    const all = tabsView();
-    if (all.length > 1 && all[0]!.name === "Untitled" && all[0]!.history.position === 0) {
-      closeTab(0);
-    }
     if (failedCount > 0) {
       // The slots survive a partial restore, so silence made it look as if the
       // missing documents had never been offered (uiux-r38 F4). The bar stays:
@@ -10504,10 +11120,32 @@ function actualPixels(): void {
 }
 
 // ---- layer commands shared by the menu bar -------------------------------
-function addNewLayer(): void {
+async function addNewLayer(): Promise<void> {
   if (transform) applyTransform();
   const ref = activeLayer;
-  const layer = doc.addLayer(`Layer ${doc.layers.length}`);
+  const layerName = `Layer ${doc.layers.length}`;
+  if (wasmEngineEnabled()) {
+    const source = doc;
+    const identity = docIdentity(source);
+    try {
+      const name = activeTabView()?.name ?? "Added";
+      const result = await wasmAddLayerCall(JSON.stringify(serializeProject(source, name)), name, ref.id, layerName);
+      if (doc !== source || docIdentity(doc) !== identity) {
+        statusHint("Add Layer skipped — document changed");
+        return;
+      }
+      const { doc: next } = deserializeProject(JSON.parse(result.json));
+      setDocInTab(next, "Add Layer");
+      activeLayer = next.allLayers()[result.index] ?? next.allLayers().at(-1) ?? ref;
+      statusHint("Layer added with the Rust engine");
+      renderLayers(); render(); renderHistoryPanel();
+      return;
+    } catch (err) {
+      console.error("wasm add layer failed; using the original engine", err);
+      statusHint("Rust engine unavailable — adding locally");
+    }
+  }
+  const layer = doc.addLayer(layerName);
   const entry = addAboveActive(doc, layer, ref);
   activeLayer = layer;
   pushHist(entry);
@@ -10515,9 +11153,35 @@ function addNewLayer(): void {
   renderLayers(); render(); renderHistoryPanel();
 }
 
-function duplicateActiveLayer(): void {
+async function duplicateActiveLayer(): Promise<void> {
   if (transform) applyTransform();
   const src = activeLayer;
+  if (wasmEngineEnabled()) {
+    const source = doc;
+    const identity = docIdentity(source);
+    try {
+      const name = activeTabView()?.name ?? "Duplicated";
+      const result = await wasmDuplicateCall(JSON.stringify(serializeProject(source, name)), name, src.id);
+      if (doc !== source || docIdentity(doc) !== identity) {
+        statusHint("Duplicate Layer skipped — document changed");
+        return;
+      }
+      const { doc: next } = deserializeProject(JSON.parse(result.json));
+      setDocInTab(next, "Duplicate Layer");
+      const copy = next.allLayers()[result.index] ?? next.allLayers().at(-1) ?? src;
+      activeLayer = copy;
+      statusHint("Duplicated with the Rust engine");
+      renderLayers(); render(); renderHistoryPanel();
+      return;
+    } catch (err) {
+      if (err instanceof Error && err.message.startsWith("Duplicate Layer")) {
+        statusHint(err.message);
+        return;
+      }
+      console.error("wasm duplicate layer failed; using the original engine", err);
+      statusHint("Rust engine unavailable — duplicating locally");
+    }
+  }
   const copy = doc.addLayer(`${src.name} copy`);
   // one engine helper, shared with save: a duplicate is the same LAYER, tree and
   // all (a hand-written field list drops children, styles, smart sources and the
@@ -10537,7 +11201,7 @@ function duplicateActiveLayer(): void {
   renderLayers(); render(); renderHistoryPanel();
 }
 
-function deleteActiveLayer(): void {
+async function deleteActiveLayer(): Promise<void> {
   if (transform) return; // deleting mid-transform would desync the preview
   const layer = activeLayer;
   const parent = doc.parentOf(layer);
@@ -10555,10 +11219,33 @@ function deleteActiveLayer(): void {
   // undo was the only way back. Ask first, and re-check the layer on the way in:
   // the answer arrives after a dialog, and the tree may have moved. A closure so
   // the coupling counter does not grow a top-level function for one call site.
-  const remove = (): void => {
+  const remove = async (): Promise<void> => {
     const live = parent ? (parent.children ?? []) : doc.layers;
     const at = live.indexOf(layer);
     if (at < 0 || !doc.inDocument(layer)) return;
+    if (wasmEngineEnabled()) {
+      const source = doc;
+      const identity = docIdentity(source);
+      try {
+        const name = activeTabView()?.name ?? "Untitled";
+        const result = await wasmDeleteLayerCall(JSON.stringify(serializeProject(source, name)), name, layer.id);
+        if (doc !== source || docIdentity(doc) !== identity) {
+          statusHint("Delete Layer skipped — document changed");
+          return;
+        }
+        const { doc: next } = deserializeProject(JSON.parse(result.json));
+        setDocInTab(next, "Delete Layer");
+        activeLayer = next.allLayers()[result.index] ?? next.allLayers().at(-1) ?? parent ?? next.layers[0]!;
+        statusHint("Deleted with the Rust engine");
+        renderLayers(); render(); renderHistoryPanel();
+        return;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        if (message.startsWith("Delete Layer")) { statusHint(message); return; }
+        console.error("wasm delete layer failed; using the original engine", err);
+        statusHint("Rust engine unavailable — deleting locally");
+      }
+    }
     doc.removeLayerFrom(parent, layer);
     const next = live[Math.min(at, live.length - 1)] ?? parent ?? doc.layers[0]!;
     activeLayer = next;
@@ -10572,7 +11259,7 @@ function deleteActiveLayer(): void {
     }
   };
   if (taken === 0) {
-    remove();
+    void remove();
     return;
   }
   void ask(
@@ -10581,7 +11268,7 @@ function deleteActiveLayer(): void {
     "Delete group",
     "neutral",
   ).then((yes) => {
-    if (yes) remove();
+    if (yes) void remove();
   });
 }
 

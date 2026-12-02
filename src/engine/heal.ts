@@ -21,6 +21,8 @@
 
 import type { TileGrid } from "./tile.ts";
 import type { PixelMask } from "./mask.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 
 export interface Rect4 { x: number; y: number; w: number; h: number }
 
@@ -336,6 +338,7 @@ export function contentAwareFill(
   if (!target) return null;
   if (mask && !hasHole(mask, target)) return null;
   const o: Required<FillOptions> = { ...DEFAULTS, ...opts };
+  if (mask && contentAwareFillWithWasm(grid, target, mask, o)) return target;
   const isHole = makeHoleTest(mask);
   const pad = Math.max(4, o.search);
   const buf = readBuffer(grid, target, pad, isHole);
@@ -375,6 +378,98 @@ function featherBlend(buf: Buf, mask: PixelMask | null): void {
   }
 }
 
+interface SmartFillWasmEngine {
+  set_selection_alpha(alpha: Uint8Array): void;
+  content_aware_fill(rect_json: string, opts_json: string): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+interface SmartFillWasmModule {
+  Engine: { from_project_json(json: string): SmartFillWasmEngine };
+}
+function contentAwareFillWithWasm(
+  grid: TileGrid,
+  rect: Rect4,
+  mask: PixelMask,
+  opts: Required<FillOptions>,
+): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as SmartFillWasmModule | undefined;
+  if (!mod) return false;
+  let engine: SmartFillWasmEngine | null = null;
+  try {
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Fill");
+    layer.grid = grid;
+    const alpha = new Uint8Array(grid.width * grid.height);
+    for (let y = 0; y < grid.height; y++) {
+      for (let x = 0; x < grid.width; x++) {
+        alpha[y * grid.width + x] = mask.alphaAt(x, y);
+      }
+    }
+    engine = mod.Engine.from_project_json(JSON.stringify(serializeProject(doc, "fill")));
+    engine.set_selection_alpha(alpha);
+    const optsJson = JSON.stringify({
+      patch: opts.patch,
+      search: opts.search,
+      stride: opts.stride,
+      smooth: opts.smooth,
+      passes: opts.passes,
+      max_candidates: opts.maxCandidates,
+    });
+    if (!engine.content_aware_fill(JSON.stringify(rect), optsJson)) return false;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("fill"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return false;
+    const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+    out.grid.readRect(0, 0, grid.width, grid.height, buf);
+    grid.writeRect(0, 0, grid.width, grid.height, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+interface SpotHealWasmEngine {
+  set_selection_alpha(alpha: Uint8Array): void;
+  spot_heal(rect_json: string): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+interface SpotHealWasmModule {
+  Engine: { from_project_json(json: string): SpotHealWasmEngine };
+}
+function spotHealWithWasm(grid: TileGrid, rect: Rect4, mask: PixelMask): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as SpotHealWasmModule | undefined;
+  if (!mod) return false;
+  let engine: SpotHealWasmEngine | null = null;
+  try {
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Heal");
+    layer.grid = grid;
+    const alpha = new Uint8Array(grid.width * grid.height);
+    for (let y = 0; y < grid.height; y++) {
+      for (let x = 0; x < grid.width; x++) {
+        alpha[y * grid.width + x] = mask.alphaAt(x, y);
+      }
+    }
+    engine = mod.Engine.from_project_json(JSON.stringify(serializeProject(doc, "heal")));
+    engine.set_selection_alpha(alpha);
+    if (!engine.spot_heal(JSON.stringify(rect))) return false;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("heal"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return false;
+    const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+    out.grid.readRect(0, 0, grid.width, grid.height, buf);
+    grid.writeRect(0, 0, grid.width, grid.height, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 /** Spot healing: the same engine tuned for small, brush-shaped blemishes. */
 export function spotHeal(
   grid: TileGrid,
@@ -382,6 +477,16 @@ export function spotHeal(
   mask: PixelMask | null,
   opts: FillOptions = {},
 ): Rect4 | null {
+  if (mask && spotHealWithWasm(grid, rect, mask)) {
+    const x0 = Math.max(0, rect.x);
+    const y0 = Math.max(0, rect.y);
+    return {
+      x: x0,
+      y: y0,
+      w: Math.max(0, Math.min(grid.width, rect.x + rect.w) - x0),
+      h: Math.max(0, Math.min(grid.height, rect.y + rect.h) - y0),
+    };
+  }
   return contentAwareFill(grid, rect, mask, {
     patch: 5,
     search: 20,

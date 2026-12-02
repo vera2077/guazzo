@@ -10,6 +10,8 @@
 
 import { TileGrid } from "./tile.ts";
 import { type PixelMask } from "./mask.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 
 export interface F2Rect {
   x: number;
@@ -151,6 +153,7 @@ function pxAt(s: Sampled, x: number, y: number, c: number): number {
 
 /** one-direction box blur: Photoshop's Motion Blur (angle + distance) */
 export function motionBlur(grid: TileGrid, r: F2Rect, angleDeg: number, distance: number, mask?: PixelMask | null): void {
+  if (!mask && motionBlurWithWasm(grid, r, angleDeg, distance)) return;
   const dist = Math.max(1, Math.round(distance));
   const a = (angleDeg * Math.PI) / 180;
   const dx = Math.cos(a), dy = -Math.sin(a);
@@ -188,6 +191,7 @@ export function motionBlur(grid: TileGrid, r: F2Rect, angleDeg: number, distance
 
 /** zoom blur toward the centre of the selection (Radial Blur, zoom mode) */
 export function radialBlur(grid: TileGrid, r: F2Rect, amount: number, mode: "zoom" | "spin", cx?: number, cy?: number): void {
+  if (cx === undefined && cy === undefined && radialBlurWithWasm(grid, r, amount, mode)) return;
   const s = f2Sample(grid, r, 2);
   if (!s) return;
   const out = s.data.slice();
@@ -233,8 +237,733 @@ export function radialBlur(grid: TileGrid, r: F2Rect, amount: number, mode: "zoo
   f2Write(grid, s, r);
 }
 
+/** Synchronous bridge to the preloaded Rust engine. Returns false on any
+ * problem so the caller keeps using the original TypeScript implementation. */
+function boxBlurWithWasm(grid: TileGrid, r: F2Rect, radius: number, iterations: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              box_blur(x: number, y: number, w: number, h: number, radius: number, iterations: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Blur");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "blur"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.box_blur(r.x, r.y, r.w, r.h, radius, iterations)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("blur"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+
+function medianFilterWithWasm(grid: TileGrid, r: F2Rect, radius: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              median_filter(x: number, y: number, w: number, h: number, radius: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Median");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "median"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.median_filter(r.x, r.y, r.w, r.h, radius)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("median"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+
+function spherizeWithWasm(grid: TileGrid, r: F2Rect, amount: number, mode: "pinch" | "spherize"): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              spherize(x: number, y: number, w: number, h: number, amount: number, mode: string): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        };
+    if (!mod || !mod.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Spherize");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "spherize"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.spherize(r.x, r.y, r.w, r.h, amount, mode)) return false;
+      const out = deserializeProject(JSON.parse(engine.project_json("spherize"))).doc;
+      const result = out.allLayers()[0]!;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      result.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+function motionBlurWithWasm(grid: TileGrid, r: F2Rect, angleDeg: number, distance: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              motion_blur(x: number, y: number, w: number, h: number, angleDeg: number, distance: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("MotionBlur");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "motion-blur"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.motion_blur(r.x, r.y, r.w, r.h, angleDeg, distance)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("motion-blur"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+
+/** Synchronous bridge to the preloaded Rust engine for Ripple. */
+function rippleWithWasm(grid: TileGrid, r: F2Rect, amount: number, wavelength: number, phase: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              ripple(x: number, y: number, w: number, h: number, amount: number, wavelength: number, phase: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Ripple");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "ripple"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.ripple(r.x, r.y, r.w, r.h, amount, wavelength, phase)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("ripple"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+/** Synchronous bridge to the preloaded Rust engine for Polar Coordinates. */
+function polarCoordinatesWithWasm(grid: TileGrid, r: F2Rect, mode: "rect-to-polar" | "polar-to-rect"): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              polar_coordinates(x: number, y: number, w: number, h: number, mode: string): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Polar Coordinates");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "polar"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.polar_coordinates(r.x, r.y, r.w, r.h, mode)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("polar"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+/** Synchronous bridge to the preloaded Rust engine for Wave. */
+function waveWithWasm(grid: TileGrid, r: F2Rect, amplitude: number, wavelength: number, phase: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              wave(x: number, y: number, w: number, h: number, amplitude: number, wavelength: number, phase: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Wave");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "wave"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.wave(r.x, r.y, r.w, r.h, amplitude, wavelength, phase)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("wave"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+/** Synchronous bridge to the preloaded Rust engine for Radial Blur. */
+function radialBlurWithWasm(grid: TileGrid, r: F2Rect, amount: number, mode: "zoom" | "spin"): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              radial_blur(x: number, y: number, w: number, h: number, amount: number, mode: string): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Radial Blur");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "radial"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.radial_blur(r.x, r.y, r.w, r.h, amount, mode)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("radial"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+function twirlWithWasm(grid: TileGrid, r: F2Rect, angleDeg: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              twirl(x: number, y: number, w: number, h: number, angleDeg: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        };
+    if (!mod || !mod.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Twirl");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "twirl"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.twirl(r.x, r.y, r.w, r.h, angleDeg)) return false;
+      const out = deserializeProject(JSON.parse(engine.project_json("twirl"))).doc;
+      const result = out.allLayers()[0]!;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      result.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+
+function lensFlareWithWasm(grid: TileGrid, r: F2Rect, cx: number, cy: number, brightness: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              lens_flare(x: number, y: number, w: number, h: number, cx: number, cy: number, brightness: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("LensFlare");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "lens-flare"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.lens_flare(r.x, r.y, r.w, r.h, cx, cy, brightness)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("lens-flare"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+function oilPaintWithWasm(grid: TileGrid, r: F2Rect, radius: number, levels: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              oil_paint(x: number, y: number, w: number, h: number, radius: number, levels: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("OilPaint");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "oilpaint"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.oil_paint(r.x, r.y, r.w, r.h, radius, levels)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("oilpaint"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+function cloudsWithWasm(grid: TileGrid, r: F2Rect, seed: number, opacity: number, mode: "clouds" | "difference"): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              clouds(x: number, y: number, w: number, h: number, options: string): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Clouds");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "clouds"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      const options = JSON.stringify({ seed, opacity, mode });
+      if (!engine.clouds(r.x, r.y, r.w, r.h, options)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("clouds"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+function traceContourWithWasm(grid: TileGrid, r: F2Rect, level: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              trace_contour(x: number, y: number, w: number, h: number, level: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("TraceContour");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "tracecontour"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.trace_contour(r.x, r.y, r.w, r.h, level)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("tracecontour"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+function findEdgesWithWasm(grid: TileGrid, r: F2Rect): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              find_edges(x: number, y: number, w: number, h: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("FindEdges");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "find-edges"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.find_edges(r.x, r.y, r.w, r.h)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("find-edges"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+function embossWithWasm(
+  grid: TileGrid,
+  r: F2Rect,
+  angleDeg: number,
+  height: number,
+  amount: number,
+): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              emboss(
+                x: number,
+                y: number,
+                w: number,
+                h: number,
+                angleDeg: number,
+                height: number,
+                amount: number,
+              ): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Emboss");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "emboss"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.emboss(r.x, r.y, r.w, r.h, angleDeg, height, amount)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("emboss"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+
+function highPassWithWasm(grid: TileGrid, r: F2Rect, radius: number): boolean {
+  if (!Number.isInteger(radius)) return false;
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              high_pass(x: number, y: number, w: number, h: number, radius: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("HighPass");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "highpass"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.high_pass(r.x, r.y, r.w, r.h, radius)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("highpass"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+function minMaxWithWasm(grid: TileGrid, r: F2Rect, radius: number, mode: "minimum" | "maximum"): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              min_max(x: number, y: number, w: number, h: number, radius: number, mode: string): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("MinMax");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "minmax"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.min_max(r.x, r.y, r.w, r.h, radius, mode)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("minmax"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+function offsetFilterWithWasm(grid: TileGrid, r: F2Rect, dx: number, dy: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              offset_filter(x: number, y: number, w: number, h: number, dx: number, dy: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Offset");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "offset"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.offset_filter(r.x, r.y, r.w, r.h, dx, dy)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("offset"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+function solarizeWithWasm(grid: TileGrid, r: F2Rect, threshold: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              solarize(x: number, y: number, w: number, h: number, threshold: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Solarize");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "solarize"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.solarize(r.x, r.y, r.w, r.h, threshold)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("solarize"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+function dustScratchesWithWasm(grid: TileGrid, r: F2Rect, radius: number): boolean {
+  try {
+    const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+      | {
+          Engine: {
+            from_project_json(json: string): {
+              dust_scratches(x: number, y: number, w: number, h: number, radius: number): boolean;
+              project_json(name: string): string;
+              free(): void;
+            };
+          };
+        }
+      | undefined;
+    if (!mod?.Engine) return false;
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Dust");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "dust"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.dust_scratches(r.x, r.y, r.w, r.h, radius)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("dust"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
+}
+
 /** separable box blur, repeated for a cheap approximation of gaussian */
 export function boxBlur(grid: TileGrid, r: F2Rect, radius: number, iterations = 2, mask?: PixelMask | null): void {
+  if (!mask && boxBlurWithWasm(grid, r, radius, iterations)) return;
   const rad = Math.max(1, Math.round(radius));
   const s = f2Sample(grid, r, rad * iterations);
   if (!s) return;
@@ -282,6 +1011,7 @@ export function boxBlur(grid: TileGrid, r: F2Rect, radius: number, iterations = 
 
 /** median filter: kills salt-and-pepper noise (Noise ▸ Median) */
 export function medianFilter(grid: TileGrid, r: F2Rect, radius = 1, mask?: PixelMask | null): void {
+  if (!mask && medianFilterWithWasm(grid, r, radius)) return;
   const rad = Math.max(1, Math.round(radius));
   const s = f2Sample(grid, r, rad);
   if (!s) return;
@@ -319,6 +1049,7 @@ export function medianFilter(grid: TileGrid, r: F2Rect, radius = 1, mask?: Pixel
 
 /** Dust & Scratches: median with a smaller window, useful on flat areas */
 export function dustScratches(grid: TileGrid, r: F2Rect, radius = 1, mask?: PixelMask | null): void {
+  if (!mask && dustScratchesWithWasm(grid, r, radius)) return;
   medianFilter(grid, r, radius, mask);
 }
 
@@ -326,6 +1057,7 @@ export function dustScratches(grid: TileGrid, r: F2Rect, radius = 1, mask?: Pixe
 
 /** Pinch / Spherize style lens warp around the rect centre */
 export function spherize(grid: TileGrid, r: F2Rect, amount: number, mode: "pinch" | "spherize" = "spherize"): void {
+  if (spherizeWithWasm(grid, r, amount, mode)) return;
   const s = f2Sample(grid, r, 1);
   if (!s) return;
   const cx = s.ew / 2, cy = s.eh / 2;
@@ -359,6 +1091,7 @@ export function spherize(grid: TileGrid, r: F2Rect, amount: number, mode: "pinch
 
 /** Twirl: rotate pixels around the centre, with an angle that decays outward */
 export function twirl(grid: TileGrid, r: F2Rect, angleDeg: number): void {
+  if (twirlWithWasm(grid, r, angleDeg)) return;
   const s = f2Sample(grid, r, 1);
   if (!s) return;
   const cx = s.ew / 2, cy = s.eh / 2;
@@ -386,6 +1119,7 @@ export function twirl(grid: TileGrid, r: F2Rect, angleDeg: number): void {
 
 /** Ripple: sinusoidal displacement, Photoshop's default pond ripples */
 export function ripple(grid: TileGrid, r: F2Rect, amount = 10, wavelength = 30, phase = 0): void {
+  if (rippleWithWasm(grid, r, amount, wavelength, phase)) return;
   const s = f2Sample(grid, r, Math.ceil(amount) + 1);
   if (!s) return;
   const out = s.data.slice();
@@ -406,6 +1140,7 @@ export function ripple(grid: TileGrid, r: F2Rect, amount = 10, wavelength = 30, 
 
 /** Wave: horizontal band displacement with a chosen amplitude */
 export function wave(grid: TileGrid, r: F2Rect, amplitude = 10, wavelength = 60, phase = 0): void {
+  if (waveWithWasm(grid, r, amplitude, wavelength, phase)) return;
   const s = f2Sample(grid, r, Math.ceil(amplitude) + 1);
   if (!s) return;
   const out = s.data.slice();
@@ -425,6 +1160,7 @@ export function wave(grid: TileGrid, r: F2Rect, amplitude = 10, wavelength = 60,
 
 /** Polar Coordinates: rect ↔ polar */
 export function polarCoordinates(grid: TileGrid, r: F2Rect, mode: "rect-to-polar" | "polar-to-rect"): void {
+  if (polarCoordinatesWithWasm(grid, r, mode)) return;
   const s = f2Sample(grid, r, 1);
   if (!s) return;
   const cx = s.ew / 2, cy = s.eh / 2;
@@ -459,6 +1195,7 @@ export function polarCoordinates(grid: TileGrid, r: F2Rect, mode: "rect-to-polar
 
 /** Sobel edge magnitude (Find Edges) */
 export function findEdges(grid: TileGrid, r: F2Rect, mask?: PixelMask | null): void {
+  if (!mask && findEdgesWithWasm(grid, r)) return;
   const s = f2Sample(grid, r, 1);
   if (!s) return;
   const out = new Float32Array(s.data.length);
@@ -493,6 +1230,7 @@ export function findEdges(grid: TileGrid, r: F2Rect, mask?: PixelMask | null): v
 
 /** Emboss with a selectable light angle */
 export function emboss(grid: TileGrid, r: F2Rect, angleDeg = 135, height = 3, amount = 100): void {
+  if (embossWithWasm(grid, r, angleDeg, height, amount)) return;
   const s = f2Sample(grid, r, Math.ceil(height));
   if (!s) return;
   const a = (angleDeg * Math.PI) / 180;
@@ -518,6 +1256,7 @@ export function emboss(grid: TileGrid, r: F2Rect, angleDeg = 135, height = 3, am
 
 /** Solarize: invert everything above the threshold */
 export function solarize(grid: TileGrid, r: F2Rect, threshold = 128): void {
+  if (solarizeWithWasm(grid, r, threshold)) return;
   const s = f2Sample(grid, r, 0);
   if (!s) return;
   for (let i = 0; i < s.data.length; i += 4) {
@@ -531,6 +1270,7 @@ export function solarize(grid: TileGrid, r: F2Rect, threshold = 128): void {
 
 /** Trace Contour: mark pixels that cross a level */
 export function traceContour(grid: TileGrid, r: F2Rect, level = 128): void {
+  if (traceContourWithWasm(grid, r, level)) return;
   const s = f2Sample(grid, r, 1);
   if (!s) return;
   const out = new Float32Array(s.data.length);
@@ -555,6 +1295,7 @@ export function traceContour(grid: TileGrid, r: F2Rect, level = 128): void {
 
 /** deterministic value-noise clouds, seeded so results are reproducible */
 export function clouds(grid: TileGrid, r: F2Rect, seed = 1, opacity = 1, mode: "clouds" | "difference" = "clouds"): void {
+  if (cloudsWithWasm(grid, r, seed, opacity, mode)) return;
   const s = f2Sample(grid, r, 0);
   if (!s) return;
   let state = (seed >>> 0) || 1;
@@ -596,6 +1337,7 @@ export function clouds(grid: TileGrid, r: F2Rect, seed = 1, opacity = 1, mode: "
 
 /** Lens Flare: a bright core plus a faint ring, screen-blended */
 export function lensFlare(grid: TileGrid, r: F2Rect, cx: number, cy: number, brightness = 100): void {
+  if (lensFlareWithWasm(grid, r, cx, cy, brightness)) return;
   const s = f2Sample(grid, r, 0);
   if (!s) return;
   const lx = cx - s.ex, ly = cy - s.ey;
@@ -622,6 +1364,7 @@ export function lensFlare(grid: TileGrid, r: F2Rect, cx: number, cy: number, bri
 
 /** Oil Paint: dominant colour in a small disc (k-means-lite) */
 export function oilPaint(grid: TileGrid, r: F2Rect, radius = 4, levels = 12): void {
+  if (oilPaintWithWasm(grid, r, radius, levels)) return;
   const rad = Math.max(1, Math.round(radius));
   const s = f2Sample(grid, r, rad);
   if (!s) return;
@@ -667,6 +1410,7 @@ export function oilPaint(grid: TileGrid, r: F2Rect, radius = 4, levels = 12): vo
 
 /** High Pass: grey 128 plus the difference from a blurred copy */
 export function highPass(grid: TileGrid, r: F2Rect, radius = 10): void {
+  if (highPassWithWasm(grid, r, radius)) return;
   const s = f2Sample(grid, r, radius);
   if (!s) return;
   const blurred = new Float32Array(s.data.length);
@@ -695,6 +1439,7 @@ export function highPass(grid: TileGrid, r: F2Rect, radius = 10): void {
 
 /** Offset: wrap the pixels by (dx, dy) */
 export function offsetFilter(grid: TileGrid, r: F2Rect, dx: number, dy: number): void {
+  if (offsetFilterWithWasm(grid, r, dx, dy)) return;
   const s = f2Sample(grid, r, 0);
   if (!s) return;
   const out = s.data.slice();
@@ -718,6 +1463,7 @@ export function offsetFilter(grid: TileGrid, r: F2Rect, dx: number, dy: number):
 
 /** Minimum / Maximum (grow highlights / shadows by a radius) */
 export function minMax(grid: TileGrid, r: F2Rect, radius = 1, mode: "minimum" | "maximum" = "maximum"): void {
+  if (minMaxWithWasm(grid, r, radius, mode)) return;
   const rad = Math.max(1, Math.round(radius));
   const s = f2Sample(grid, r, rad);
   if (!s) return;
@@ -739,6 +1485,42 @@ export function minMax(grid: TileGrid, r: F2Rect, radius = 1, mode: "minimum" | 
   }
   s.data.set(out);
   f2Write(grid, s, r);
+}
+
+function crystallizeWithWasm(grid: TileGrid, r: F2Rect, cell: number): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | {
+        Engine: {
+          from_project_json(json: string): {
+            crystallize(x: number, y: number, w: number, h: number, cell: number): boolean;
+            project_json(name: string): string;
+            free(): void;
+          };
+        };
+      }
+    | undefined;
+  if (!mod?.Engine || !Number.isInteger(cell)) return false;
+  try {
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Crystal");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "crystal"));
+    const engine = mod.Engine.from_project_json(json);
+    try {
+      if (!engine.crystallize(r.x, r.y, r.w, r.h, cell)) return false;
+      const loaded = deserializeProject(JSON.parse(engine.project_json("crystal"))).doc;
+      const out = loaded.allLayers()[0];
+      if (!out) return false;
+      const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+      out.grid.readRect(0, 0, grid.width, grid.height, buf);
+      grid.writeRect(0, 0, grid.width, grid.height, buf);
+      return true;
+    } finally {
+      engine.free();
+    }
+  } catch {
+    return false;
+  }
 }
 
 /** Custom convolution (Photoshop's Custom filter) */
@@ -770,6 +1552,7 @@ export function customKernel(grid: TileGrid, r: F2Rect, kernel: readonly number[
 
 /** Crystallize / pointillize style mosaic with irregular cells */
 export function crystallize(grid: TileGrid, r: F2Rect, cell = 10): void {
+  if (crystallizeWithWasm(grid, r, cell)) return;
   const size = Math.max(2, Math.round(cell));
   const s = f2Sample(grid, r, 0);
   if (!s) return;

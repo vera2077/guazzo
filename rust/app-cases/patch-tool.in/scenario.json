@@ -1,0 +1,51 @@
+{
+  "name": "patch-tool",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        120,
+        120,
+        120,
+        255
+      ]
+    },
+    {
+      "op": "fill",
+      "x": 5,
+      "y": 4,
+      "width": 5,
+      "height": 4,
+      "rgba": [
+        30,
+        90,
+        210,
+        255
+      ]
+    },
+    {
+      "op": "select_rect",
+      "x": 2,
+      "y": 2,
+      "width": 5,
+      "height": 4
+    },
+    {
+      "op": "patch",
+      "dx": 3,
+      "dy": 2
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

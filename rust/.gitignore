@@ -1,0 +1,5 @@
+pkg/
+pkg-web/
+target/
+target-linux/
+*.log

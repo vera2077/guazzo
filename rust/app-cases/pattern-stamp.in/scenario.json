@@ -1,0 +1,55 @@
+{
+  "name": "pattern-stamp",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        255,
+        255,
+        255,
+        255
+      ]
+    },
+    {
+      "op": "patternstamp",
+      "x": 6,
+      "y": 4,
+      "radius": 3,
+      "hardness": 1,
+      "alpha": 1,
+      "color": [
+        0,
+        0,
+        0
+      ],
+      "mode": "normal",
+      "pattern": {
+        "kind": "checker",
+        "size": 4,
+        "colorA": [
+          200,
+          30,
+          40
+        ],
+        "colorB": [
+          30,
+          90,
+          210
+        ]
+      },
+      "patternScale": 1
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

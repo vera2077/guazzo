@@ -1,0 +1,79 @@
+{
+  "name": "simple-adjustments",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "fill",
+      "x": 4,
+      "y": 2,
+      "width": 4,
+      "height": 4,
+      "rgba": [
+        30,
+        90,
+        210,
+        255
+      ]
+    },
+    {
+      "op": "simpleadjust",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 9,
+      "kind": "brightness",
+      "amount": 40
+    },
+    {
+      "op": "simpleadjust",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 9,
+      "kind": "contrast",
+      "amount": 30
+    },
+    {
+      "op": "simpleadjust",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 9,
+      "kind": "saturation",
+      "amount": -60
+    },
+    {
+      "op": "simpleadjust",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 9,
+      "kind": "hue",
+      "amount": 120
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

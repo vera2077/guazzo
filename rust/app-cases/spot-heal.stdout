@@ -1,0 +1,7 @@
+GuazzoEngineCases v1 spot-heal
+000 {"op":"new","width":24,"height":18} size=24x18 layers=0:Background:pixel:1:0:normal active=0 hash=fbe860eb13af5ac6b27644de65e0b7387cde3edfa586c09f1e6bfd039ca5fc37 history=[]
+001 {"op":"fill","x":0,"y":0,"width":24,"height":18,"rgba":[120,120,120,255]} size=24x18 layers=0:Background:pixel:1:0:normal active=0 hash=39c5b3143c1522e3e067c1c69068c4ef8138fc574d9966be07ce357b7e635e1d history=["Fill"]
+002 {"op":"fill","x":8,"y":6,"width":4,"height":4,"rgba":[200,30,40,255]} size=24x18 layers=0:Background:pixel:1:0:normal active=0 hash=97f8f3c216fd74d75a56f2c1248e451658d1b9f5d0b1812de9465fa2cf33dc87 history=["Fill","Fill"]
+003 {"op":"select_rect","x":7,"y":5,"width":6,"height":6} size=24x18 layers=0:Background:pixel:1:0:normal active=0 hash=97f8f3c216fd74d75a56f2c1248e451658d1b9f5d0b1812de9465fa2cf33dc87 history=["Fill","Fill"]
+004 {"op":"spotheal","x":7,"y":5,"width":6,"height":6} size=24x18 layers=0:Background:pixel:1:0:normal active=0 hash=39c5b3143c1522e3e067c1c69068c4ef8138fc574d9966be07ce357b7e635e1d history=["Fill","Fill","Spot Healing"]
+005 {"op":"undo"} size=24x18 layers=0:Background:pixel:1:0:normal active=0 hash=97f8f3c216fd74d75a56f2c1248e451658d1b9f5d0b1812de9465fa2cf33dc87 history=["Fill","Fill","Spot Healing"]

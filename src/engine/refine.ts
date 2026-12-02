@@ -26,6 +26,8 @@
  */
 
 import { SelectionMask } from "./mask.ts";
+import { Document } from "./document.ts";
+import { serializeProject } from "./io.ts";
 
 /** What the caller wants back: a selection, or a mask to hang on a layer. */
 export type RefineOutput = "selection" | "mask";
@@ -96,6 +98,63 @@ export function selectionHasFeather(mask: SelectionMask): boolean {
  * plane moved the 50 % contour outward on every run, so refining twice crept —
  * a selection refined at 6 px twice was visibly larger than at 12 px once.
  */
+interface RefineWasmEngine {
+  active_layer(): number;
+  set_active_layer(id: number): boolean;
+  set_selection_alpha(alpha: Uint8Array): void;
+  refine_selection(radius: number, feather: number, outBelow: number, inAbove: number): boolean;
+  selection_alpha(): Uint8Array;
+  free(): void;
+}
+interface RefineWasmModule {
+  Engine: { from_project_json(json: string): RefineWasmEngine };
+}
+
+function refineSelectionWithWasm(
+  mask: SelectionMask,
+  px: Uint8ClampedArray | ArrayLike<number>,
+  width: number,
+  height: number,
+  radius: number,
+  feather: number,
+  outBelow: number,
+  inAbove: number,
+): SelectionMask | null {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as RefineWasmModule | undefined;
+  if (!mod || typeof mod.Engine?.from_project_json !== "function") return null;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) return null;
+  let engine: RefineWasmEngine | undefined;
+  try {
+    const buf = px instanceof Uint8ClampedArray ? px : Uint8ClampedArray.from(px);
+    if (buf.length < width * height * 4) return null;
+    const doc = new Document(width, height);
+    const sample = doc.addLayer("Refine sample");
+    sample.grid.writeRect(0, 0, width, height, buf);
+    engine = mod.Engine.from_project_json(JSON.stringify(serializeProject(doc, "refine")));
+    engine.set_active_layer(engine.active_layer());
+    const alpha = new Uint8Array(width * height);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) alpha[y * width + x] = mask.alphaAt(x, y);
+    }
+    engine.set_selection_alpha(alpha);
+    if (!engine.refine_selection(radius, feather, outBelow, inAbove)) return null;
+    const out = engine.selection_alpha();
+    if (out.length !== width * height) return null;
+    const next = new SelectionMask(mask.width, mask.height);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const a = out[y * width + x]!;
+        if (a !== 0) next.setAlpha(x, y, a);
+      }
+    }
+    return next;
+  } catch {
+    return null;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 export function refineSelection(
   mask: SelectionMask,
   px: Uint8ClampedArray | ArrayLike<number>,
@@ -107,6 +166,8 @@ export function refineSelection(
   const feather = Math.max(0, Math.round(opts.feather ?? 0));
   const outBelow = opts.outBelow ?? 26;
   const inAbove = opts.inAbove ?? 229;
+  const routed = refineSelectionWithWasm(mask, px, width, height, radius, feather, outBelow, inAbove);
+  if (routed) return routed;
 
   const w = Math.min(width, mask.width);
   const h = Math.min(height, mask.height);

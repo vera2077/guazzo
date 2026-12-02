@@ -1,0 +1,44 @@
+{
+  "name": "colour-replace",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "colourreplace",
+      "x": 6,
+      "y": 4,
+      "radius": 3,
+      "hardness": 1,
+      "target": [
+        200,
+        30,
+        40
+      ],
+      "colour": [
+        30,
+        90,
+        210
+      ],
+      "tolerance": 5
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

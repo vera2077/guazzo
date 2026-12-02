@@ -234,6 +234,10 @@ export interface LayersPanelDeps {
   hasSelection(): boolean;
   /** push one undoable property change (main.ts wraps propertyCommand) */
   undoable(label: string, apply: (v: unknown) => void, before: unknown, after: unknown): void;
+  /** change the active layer's blend mode through main's Rust/TS router */
+  /** rename one layer through main Rust/TS router; true means Rust handled it */
+  renameLayer(layer: Layer, name: string): Promise<boolean>;
+  setBlendMode(layer: Layer, mode: BlendMode): void;
   /** mark the composite dirty and repaint */
   repaint(): void;
   /** re-run this panel (row click, rename, mask target switch) */
@@ -405,16 +409,7 @@ export function buildLayersPanel(deps: LayersPanelDeps): LayersPanel {
     blend.style.cssText = "flex:1;min-width:0";
     blend.addEventListener("change", () => {
       const layer = deps.active(); // captured: undo must target this layer
-      const before = layer.blendMode;
-      const after = blend.value as BlendMode;
-      layer.blendMode = after;
-      deps.undoable(
-        `Blend ${before} → ${after}`,
-        (v) => { layer.blendMode = v as BlendMode; deps.repaint(); },
-        before, after,
-      );
-      deps.repaint();
-      deps.refreshHistory();
+      deps.setBlendMode(layer, blend.value as BlendMode);
     });
     blendRow.append(blendLab, blend);
     props.appendChild(blendRow);
@@ -693,10 +688,11 @@ export function buildLayersPanel(deps: LayersPanelDeps): LayersPanel {
         // screen reader (uiux-r34 #4).
         box.setAttribute("aria-label", "Layer name");
         box.value = layer.name;
-        const commit = (): void => {
+        const commit = async (): Promise<void> => {
           const next = box.value.trim() || layer.name;
           if (next !== layer.name) {
             const before = layer.name;
+            if (await deps.renameLayer(layer, next)) { deps.rerender(); focusRow(layer.id); return; }
             layer.name = next;
             deps.undoable(`Rename ${before} → ${next}`,
               (v) => { layer.name = v as string; },

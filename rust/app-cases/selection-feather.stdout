@@ -1,0 +1,7 @@
+GuazzoEngineCases v1 selection-feather
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[200,30,40,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=e76d9aa46499880cee60fe97f0e9ebb108084e3976d13656a886888f235a276a history=["Fill"]
+002 {"op":"select_rect","x":2,"y":1,"width":8,"height":7} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=e76d9aa46499880cee60fe97f0e9ebb108084e3976d13656a886888f235a276a history=["Fill"]
+003 {"op":"featherselection","radius":2} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=e76d9aa46499880cee60fe97f0e9ebb108084e3976d13656a886888f235a276a history=["Fill"]
+004 {"op":"erase_selection"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=4a79d6a6485e95ae22372e7e68a9c36c294d722e1e5f4740c201d2ce7b98f098 history=["Fill","Delete"]
+005 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=e76d9aa46499880cee60fe97f0e9ebb108084e3976d13656a886888f235a276a history=["Fill","Delete"]

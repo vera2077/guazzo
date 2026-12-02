@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["blend-rs", "guazzo-core", "guazzo-format", "guazzo-app", "guazzo-wasm", "scenario-rs"]
+
+[patch.crates-io]
+ag-psd = { path = "guazzo-format/vendor/ag-psd" }
+
+[profile.release]
+lto = true

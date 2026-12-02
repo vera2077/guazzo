@@ -1,0 +1,52 @@
+{
+  "name": "minmax-filter",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "fill",
+      "x": 6,
+      "y": 4,
+      "width": 1,
+      "height": 1,
+      "rgba": [
+        30,
+        90,
+        210,
+        255
+      ]
+    },
+    {
+      "op": "minmaxfilter",
+      "x": 1,
+      "y": 1,
+      "w": 10,
+      "h": 7,
+      "radius": 2,
+      "mode": "maximum"
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

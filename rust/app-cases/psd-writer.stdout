@@ -1,0 +1,5 @@
+GuazzoEngineCases v1 psd-writer
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":2,"y":2,"width":6,"height":4,"rgba":[210,40,30,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=74eb300419b61c6e1fff32b996e180d78a125f0f4f1e2ba9cde3ddc0d2ddde27 history=["Add Layer","Fill"]
+003 {"op":"psd_roundtrip"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=74eb300419b61c6e1fff32b996e180d78a125f0f4f1e2ba9cde3ddc0d2ddde27 history=["Add Layer","Fill"] psd=12x9:0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal:74eb300419b61c6e1fff32b996e180d78a125f0f4f1e2ba9cde3ddc0d2ddde27

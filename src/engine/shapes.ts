@@ -8,6 +8,8 @@
 
 import { TileGrid } from "./tile.ts";
 import type { PixelMask } from "./mask.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 
 export type ShapeKind = "rectangle" | "rounded" | "ellipse" | "line" | "polygon" | "star";
 
@@ -162,7 +164,41 @@ export function shapePolyline(spec: ShapeSpec): Array<[number, number]> | null {
   return polygonPoints(spec).pts;
 }
 
+interface WasmShapeEngine {
+  shape(specJson: string): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+/** Route unmasked shape drawing through Rust; masked shapes stay in TS. */
+function drawShapeWithWasm(grid: TileGrid, spec: ShapeSpec): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine: { from_project_json(json: string): WasmShapeEngine } }
+    | undefined;
+  if (!mod) return false;
+  let engine: WasmShapeEngine | null = null;
+  try {
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Shape");
+    layer.grid = grid;
+    engine = mod.Engine.from_project_json(JSON.stringify(serializeProject(doc, "shape")));
+    engine.shape(JSON.stringify(spec));
+    const loaded = deserializeProject(JSON.parse(engine.project_json("shape"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return false;
+    const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+    out.grid.readRect(0, 0, grid.width, grid.height, buf);
+    grid.writeRect(0, 0, grid.width, grid.height, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (engine) engine.free();
+  }
+}
+
 export function drawShape(grid: TileGrid, spec: ShapeSpec): { x: number; y: number; w: number; h: number } | null {
+  if (!spec.mask && drawShapeWithWasm(grid, spec)) return null;
   const poly = spec.kind === "polygon" || spec.kind === "star" ? polygonPoints(spec) : null;
   const strokeW = spec.stroke ? Math.max(1, spec.strokeWidth ?? 1) : 0;
   // the line kind is drawn as a thick fill, so its half-width needs padding too

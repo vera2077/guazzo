@@ -1,0 +1,35 @@
+{
+  "name": "image-resize",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Red"
+    },
+    {
+      "op": "fill",
+      "x": 2,
+      "y": 2,
+      "width": 5,
+      "height": 4,
+      "rgba": [
+        220,
+        20,
+        20,
+        255
+      ]
+    },
+    {
+      "op": "resize",
+      "width": 18,
+      "height": 12
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

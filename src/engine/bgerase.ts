@@ -4,6 +4,8 @@
 // came from, and when it is re-sampled) belongs to the shell.
 import { TILE, type TileGrid } from "./tile.ts";
 import type { PixelMask } from "./mask.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 
 export type BgTarget = readonly [number, number, number];
 
@@ -34,6 +36,40 @@ export interface BgEraseOptions {
   session?: { noteTile(tx: number, ty: number, tile: { data: Uint8ClampedArray }): void };
 }
 
+interface BgEraseWasmEngine {
+  background_erase(x: number, y: number, radius: number, hardness: number, target: number[], tolerance: number): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+
+/** Route an unmasked dab through the Rust engine; any problem falls back to TypeScript. */
+function backgroundEraseWithWasm(grid: TileGrid, x: number, y: number, o: BgEraseOptions): boolean {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as
+    | { Engine?: { from_project_json(json: string): BgEraseWasmEngine } }
+    | undefined;
+  if (!mod?.Engine) return false;
+  let engine: BgEraseWasmEngine | null = null;
+  try {
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Erase");
+    layer.grid = grid;
+    const json = JSON.stringify(serializeProject(doc, "erase"));
+    engine = mod.Engine.from_project_json(json);
+    if (!engine.background_erase(x, y, o.radius, o.hardness, [...o.target], o.tolerance)) return false;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("erase"))).doc;
+    const out = loaded.allLayers()[0];
+    if (!out) return false;
+    const buf = new Uint8ClampedArray(grid.width * grid.height * 4);
+    out.grid.readRect(0, 0, grid.width, grid.height, buf);
+    grid.writeRect(0, 0, grid.width, grid.height, buf);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    engine?.free();
+  }
+}
+
 /**
  * Erase the pixels under one dab whose colour is within `tolerance` of
  * `target`, fading the rim by `hardness`. Returns the touched rect, or null
@@ -46,6 +82,15 @@ export function backgroundEraseDab(
   y: number,
   o: BgEraseOptions,
 ): { x: number; y: number; w: number; h: number } | null {
+  if (!o.clip && !o.mask && backgroundEraseWithWasm(grid, x, y, o)) {
+    const r = Math.max(1, o.radius);
+    const x0 = Math.max(0, Math.floor(x - r));
+    const y0 = Math.max(0, Math.floor(y - r));
+    const x1 = Math.min(grid.width - 1, Math.ceil(x + r));
+    const y1 = Math.min(grid.height - 1, Math.ceil(y + r));
+    if (x1 < x0 || y1 < y0) return null;
+    return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
   const r = Math.max(1, o.radius);
   const x0 = Math.max(0, Math.floor(x - r));
   const y0 = Math.max(0, Math.floor(y - r));

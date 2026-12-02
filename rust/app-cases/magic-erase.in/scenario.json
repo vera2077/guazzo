@@ -1,0 +1,53 @@
+{
+  "name": "magic-erase",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "index": 1,
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        210,
+        30,
+        30,
+        255
+      ]
+    },
+    {
+      "op": "fill",
+      "index": 1,
+      "x": 4,
+      "y": 3,
+      "width": 4,
+      "height": 3,
+      "rgba": [
+        30,
+        90,
+        210,
+        255
+      ]
+    },
+    {
+      "op": "erase_region",
+      "x": 1,
+      "y": 1,
+      "tolerance": 0,
+      "contiguous": true,
+      "antialias": true
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

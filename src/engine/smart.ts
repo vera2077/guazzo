@@ -19,6 +19,8 @@ import { TileGrid, TILE } from "./tile.ts";
 import { gridBBox, transformGrid, type TransformSpec } from "./transform.ts";
 import { emptySample, samplePremul, straightRGB } from "./sample.ts";
 import { MAX_DIM } from "./docmeta.ts";
+import { Document } from "./document.ts";
+import { serializeProject, deserializeProject } from "./io.ts";
 
 export interface SmartSource {
   width: number;
@@ -62,7 +64,38 @@ export function contentBounds(grid: TileGrid): SmartRect | null {
 }
 
 /** capture the layer's painted pixels (tight bounds) as the smart source */
+interface SmartWasmEngine {
+  convert_to_smart(): boolean;
+  project_json(name: string): string;
+  free(): void;
+}
+interface SmartWasmModule {
+  Engine: { from_project_json(json: string): SmartWasmEngine };
+}
+/** Returns undefined when the Rust engine is not loaded or the route failed. */
+function smartSourceFromGridWithWasm(grid: TileGrid): SmartSource | null | undefined {
+  const mod = (globalThis as Record<string, unknown>).__guazzoWasmEngineModule as SmartWasmModule | undefined;
+  if (!mod) return undefined;
+  let engine: SmartWasmEngine | null = null;
+  try {
+    const doc = new Document(grid.width, grid.height);
+    const layer = doc.addLayer("Smart");
+    layer.grid = grid;
+    engine = mod.Engine.from_project_json(JSON.stringify(serializeProject(doc, "smart")));
+    if (!engine.convert_to_smart()) return undefined;
+    const loaded = deserializeProject(JSON.parse(engine.project_json("smart"))).doc;
+    const out = loaded.allLayers()[0]?.smart;
+    if (!out) return null;
+    return out;
+  } catch {
+    return undefined;
+  } finally {
+    if (engine) engine.free();
+  }
+}
 export function smartSourceFromGrid(grid: TileGrid): SmartSource | null {
+  const routed = smartSourceFromGridWithWasm(grid);
+  if (routed !== undefined) return routed;
   const bb = contentBounds(grid);
   if (!bb || bb.w < 1 || bb.h < 1) return null;
   const data = new Uint8ClampedArray(bb.w * bb.h * 4);

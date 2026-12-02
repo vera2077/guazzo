@@ -1,0 +1,6 @@
+GuazzoEngineCases v1 image-resize
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Red"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":2,"y":2,"width":5,"height":4,"rgba":[220,20,20,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal active=1 hash=b09b18f945e857518261b0f28b4d9bc6e11d2a13a5bbe3aeba0b57af3ab9e29c history=["Add Layer","Fill"]
+003 {"op":"resize","width":18,"height":12} size=18x12 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal active=1 hash=7f29afcdff77e6f04cb04a19b946dea7124999b1c21250160ea3f3c57bf001f9 history=[]
+004 {"op":"undo"} size=18x12 layers=0:Background:pixel:1:0:normal|0:Red:pixel:1:0:normal active=1 hash=7f29afcdff77e6f04cb04a19b946dea7124999b1c21250160ea3f3c57bf001f9 history=[]

@@ -1,0 +1,5 @@
+GuazzoEngineCases v1 red-eye
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[200,60,60,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=8f73275054d1377559b0d9893ad80519a4db04d8d2217918f484024e4c3e63c1 history=["Fill"]
+002 {"op":"redeye","x":6,"y":4,"radius":3,"hardness":1,"darken":0.8} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=1a65d902f8e0d1551590c399ede998101e60c43883a3941d42615c140f13c895 history=["Fill","Red Eye"]
+003 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=8f73275054d1377559b0d9893ad80519a4db04d8d2217918f484024e4c3e63c1 history=["Fill","Red Eye"]

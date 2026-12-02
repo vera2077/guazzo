@@ -1,0 +1,79 @@
+{
+  "name": "adjustments",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "fill",
+      "x": 5,
+      "y": 3,
+      "width": 3,
+      "height": 3,
+      "rgba": [
+        30,
+        90,
+        210,
+        255
+      ]
+    },
+    {
+      "op": "adjustment",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 9,
+      "kind": "invert",
+      "amount": 0
+    },
+    {
+      "op": "adjustment",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 9,
+      "kind": "posterize",
+      "amount": 4
+    },
+    {
+      "op": "adjustment",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 9,
+      "kind": "threshold",
+      "amount": 128
+    },
+    {
+      "op": "adjustment",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 9,
+      "kind": "grayscale",
+      "amount": 0
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

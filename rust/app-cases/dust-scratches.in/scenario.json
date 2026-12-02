@@ -1,0 +1,51 @@
+{
+  "name": "dust-scratches",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "add_above",
+      "name": "Art"
+    },
+    {
+      "op": "fill",
+      "x": 2,
+      "y": 2,
+      "width": 6,
+      "height": 4,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "fill",
+      "x": 4,
+      "y": 3,
+      "width": 1,
+      "height": 1,
+      "rgba": [
+        30,
+        90,
+        210,
+        255
+      ]
+    },
+    {
+      "op": "dustscratches",
+      "x": 1,
+      "y": 1,
+      "w": 10,
+      "h": 7,
+      "radius": 1
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

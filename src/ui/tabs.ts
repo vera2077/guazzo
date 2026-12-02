@@ -205,7 +205,12 @@ export function activateTab(i: number): void {
   if (t.selRect || t.selMask) api.startAnts();
 }
 
-export function closeTab(i: number): void {
+export function closeTab(i: number, force = false): void {
+  if (force) {
+    // Restore discards the untouched boot slot; it has no user work to save.
+    closeTabNow(i);
+    return;
+  }
   const api = d();
   // The slot's `dirty` is only refreshed by captureTab(): on a switch, on the
   // autosave tick, and on window close. Closing the *active* tab therefore used

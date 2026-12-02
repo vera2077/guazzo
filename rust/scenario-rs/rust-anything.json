@@ -1,0 +1,30 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "C:\\Users\\melodi\\Documents\\deepseek-harness\\default-workspace\\app",
+  "unit": "engine-scenario.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "scenario-rs",
+  "exports": [
+    {
+      "name": "runScenario",
+      "file": "engine-scenario.ts",
+      "line": 187,
+      "params": [
+        {
+          "name": "scenarioJson",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}

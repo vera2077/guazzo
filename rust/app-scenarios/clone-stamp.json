@@ -1,0 +1,49 @@
+{
+  "name": "clone-stamp",
+  "steps": [
+    {
+      "op": "new",
+      "width": 12,
+      "height": 9
+    },
+    {
+      "op": "fill",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 9,
+      "rgba": [
+        120,
+        120,
+        120,
+        255
+      ]
+    },
+    {
+      "op": "fill",
+      "x": 4,
+      "y": 2,
+      "width": 4,
+      "height": 4,
+      "rgba": [
+        200,
+        30,
+        40,
+        255
+      ]
+    },
+    {
+      "op": "clone",
+      "x": 6,
+      "y": 4,
+      "radius": 3,
+      "hardness": 1,
+      "offsetX": -2,
+      "offsetY": -1,
+      "alpha": 0.85
+    },
+    {
+      "op": "undo"
+    }
+  ]
+}

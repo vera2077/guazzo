@@ -1,0 +1,5 @@
+GuazzoEngineCases v1 pencil-tool
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[255,255,255,255]} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Fill"]
+002 {"op":"pencil","x":6,"y":4,"radius":3,"hardness":1,"alpha":1,"color":[30,90,210],"mode":"normal"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=530ad88b94dece159b9ea835adc9c4b58b6b7320aadf997f9fb2a31029636678 history=["Fill","Paint"]
+003 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Fill","Paint"]

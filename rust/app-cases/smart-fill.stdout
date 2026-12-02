@@ -1,0 +1,9 @@
+GuazzoEngineCases v1 smart-fill
+000 {"op":"new","width":12,"height":9} size=12x9 layers=0:Background:pixel:1:0:normal active=0 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=[]
+001 {"op":"add_above","name":"Art"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=23b08da305801e86e6ab7dd7d5c7d7fb8ad2a6218aa08f42daef1652fe65e872 history=["Add Layer"]
+002 {"op":"fill","x":0,"y":0,"width":12,"height":9,"rgba":[210,30,30,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=ed30771e36483d6f1e38ed901b473bcac8f17ed232870ca94fa0b2faf9679b1e history=["Add Layer","Fill"]
+003 {"op":"fill","x":3,"y":2,"width":6,"height":5,"rgba":[30,90,210,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=da3f9b51df925e205012f86f5600778048fb760d9c3a2124fe11f7b7e711e331 history=["Add Layer","Fill","Fill"]
+004 {"op":"fill","x":5,"y":3,"width":2,"height":2,"rgba":[210,30,30,255]} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=50e2c25f69519ba2928b6170cd48621bb5fd93903543bfb8f8ec772dad08d715 history=["Add Layer","Fill","Fill","Fill"]
+005 {"op":"select_rect","x":5,"y":3,"width":2,"height":2} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=50e2c25f69519ba2928b6170cd48621bb5fd93903543bfb8f8ec772dad08d715 history=["Add Layer","Fill","Fill","Fill"]
+006 {"op":"content_fill","x":5,"y":3,"width":2,"height":2} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=2f3e203c894de64c6a6a591b0f1ae34b1d2dc2210b23ef2c839717f56b832c67 history=["Add Layer","Fill","Fill","Fill","Smart Fill"]
+007 {"op":"undo"} size=12x9 layers=0:Background:pixel:1:0:normal|0:Art:pixel:1:0:normal active=1 hash=50e2c25f69519ba2928b6170cd48621bb5fd93903543bfb8f8ec772dad08d715 history=["Add Layer","Fill","Fill","Fill","Smart Fill"]
